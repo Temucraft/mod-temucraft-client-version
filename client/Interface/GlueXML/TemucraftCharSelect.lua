@@ -610,9 +610,11 @@ function Logic.Utf8Len(text)
 	return n;
 end
 
--- The PTR client (its character create knows 30 races) logged into a realm that isn't a PTR realm
-function Logic.WrongRealm(maxRaces, server)
-	return (tonumber(maxRaces) or 0) >= 30 and server ~= nil and server ~= "" and not string.find(string.upper(server), "PTR", 1, true);
+-- The launcher aimed the game at the PTR (it writes the realm as SET realmName) but the game logged into a realm that
+-- isn't a PTR realm (the PTR's was offline). Not the race count: Live has the 30 races too once they go Live.
+function Logic.WrongRealm(aimed, server)
+	local function ptr(name) return string.find(string.upper(name or ""), "PTR", 1, true) ~= nil; end
+	return ptr(aimed) and server ~= nil and server ~= "" and not ptr(server);
 end
 
 -- Delete confirmation ------------------------------------------------------------------------------------------------
@@ -1843,9 +1845,9 @@ function Refresh(keepOffset)
 	if ( root.realm ) then
 		local server = CurrentRealm();
 		root.realm:SetText(server);
-		-- The PTR client (30 races) on a realm that isn't the PTR: the game logged into another realm because the PTR's
-		-- was offline. Playing there would mean Live with the PTR's files, so Enter World is off with a warning.
-		local wrong = Logic.WrongRealm(MAX_RACES, server);
+		-- Aimed at the PTR by the launcher but on a realm that isn't the PTR: the game logged into another realm because the
+		-- PTR's was offline. Playing there would mean Live with the PTR's files, so Enter World is off with a warning.
+		local wrong = Logic.WrongRealm(GetCVar and GetCVar("realmName") or "", server);
 		if ( root.realmWarning ) then
 			if ( wrong ) then root.realmWarning:Show(); else root.realmWarning:Hide(); end
 		end

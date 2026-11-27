@@ -808,7 +808,8 @@ local longest = 0;
 for line in string.gmatch(wrapped.."\n", "(.-)\n") do longest = math.max(longest, string.len(line)); end
 check("tooltip text wrapped", longest <= 30 and string.find(wrapped, "\n"));
 
-check("wrong realm: PTR client on Live", S.WrongRealm(30, "1 - Lorewalker Cho") and not S.WrongRealm(30, "[PTR] Falric") and not S.WrongRealm(20, "1 - Lorewalker Cho") and not S.WrongRealm(30, ""));
+check("wrong realm: aimed at the PTR, landed on Live", S.WrongRealm("[PTR] Falric", "1 - Lorewalker Cho") and not S.WrongRealm("[PTR] Falric", "[PTR] Falric") and not S.WrongRealm("[PTR] Falric", ""));
+check("wrong realm: Live with 30 races is fine", not S.WrongRealm("1 - Lorewalker Cho", "1 - Lorewalker Cho") and not S.WrongRealm("", "1 - Lorewalker Cho") and not S.WrongRealm(nil, "1 - Lorewalker Cho"));
 -- 2026-11-26 PTR test of e254cc7 -----------------------------------------------------------------------------------
 -- reserved / profane names (synthetic lists: the real ones come from the client's DBCs)
 local fake = { reserved = "zorblax\nquuxel", profane = "blarg", patterns = { { "profane", "^snorf" }, { "reserved", "wib.*le$" }, { "profane", "glim[ao]" } } };
