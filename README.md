@@ -40,6 +40,13 @@ ran. `^` ranks above every other Data patch with interface files. It holds:
   (+ the `Interface\Glues\CharacterCreate\TemucraftRace_*.blp` portraits) and `TemucraftGlueSafety.lua`: the
   retail-style login screens (see *Login screens* below). `build_mpq.py` first runs `gen_name_filters.py`,
   `gen_racials.py` and `gen_race_portraits.py` when the release folder is there (`--no-gen` packs the committed files).
+- `Interface\GlueXML\TemucraftGlueMusic.lua`: the quiet login music (the 44 login tracks at -18.3 LUFS, the game's
+  own music loudness, under `Sound\Music\Temucraft\Glue\<original name>` so zone music keeps the originals). Listed
+  in patch-^'s GlueXML.toc (`GLUE_FILES_ELSEWHERE`) but packed into `Data\patch-0.MPQ` with the tracks
+  (`_tools\client-fixes-2026-12-01\build_glue_music.py`): without patch-0 it isn't there and the original tracks
+  play. It points `TemucraftMusicTracks` at the copies and passes every original path given to `PlayMusic` on to its
+  copy (vx_vars_init.lua keeps its list in a local table, and patch-~ / patch-enUS-C, which hold those glue files, rank
+  above patch-^).
 - `Interface\TemucraftScenes.lua`: the character screens' settings ("old" scenes here; the launcher writes its own
   loose copy with the player's choice).
 - `FrameXML.toc` and `GlueXML.toc`: the client's own lists (copies in `client/base/`) with those files added, in the

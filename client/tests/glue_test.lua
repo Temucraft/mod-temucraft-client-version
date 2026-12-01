@@ -906,5 +906,25 @@ local lbl = { GetObjectType = function() return "FontString"; end, GetText = fun
 local txt = { GetObjectType = function() return "FontString"; end, GetText = function() return "Ryan"; end };
 check("name box: only the NAME label is hidden", C.IsNameLabel(lbl, "NAME") and not C.IsNameLabel(txt, "NAME"));
 
+-- quiet login music (TemucraftGlueMusic.lua, shipped in patch-0 with the copies): every glue path goes to its copy
+do
+	local env = { TemucraftMusicTracks = { lk = "Sound\\Music\\GlueScreenMusic\\WotLK_main_title.mp3", ot = "Sound\\music\\citymusic\\orgrimmar\\orgrimmar01-moment.mp3" } };
+	local played = {};
+	env.PlayMusic = function(p) table.insert(played, p); end
+	TEMUCRAFT_QUIET_GLUE_MUSIC, TemucraftGlueMusicLogic = nil, nil;
+	local realPlay, realTracks = PlayMusic, TemucraftMusicTracks;
+	dofile(dir.."/Interface/GlueXML/TemucraftGlueMusic.lua");
+	PlayMusic, TemucraftMusicTracks = realPlay, realTracks;
+	local GM = TemucraftGlueMusicLogic;
+	local n = 0;
+	for _ in pairs(TEMUCRAFT_QUIET_GLUE_MUSIC) do n = n + 1; end
+	GM.Apply(env); GM.Apply(env);
+	env.PlayMusic("sound/music/legion/mus_70_kingdomswillburn_maintitle.mp3");
+	env.PlayMusic("Sound\\Music\\Temucraft\\Glue\\x.mp3");
+	check("login music: 44 quiet copies at their own paths", n == 44 and GM.Quiet("Sound\\music\\citymusic\\ironforge\\ironforge intro.mp3") == "Sound\\Music\\Temucraft\\Glue\\ironforge intro.mp3");
+	check("login music: the tracks table and PlayMusic use them, once", env.TemucraftMusicTracks.lk == "Sound\\Music\\Temucraft\\Glue\\WotLK_main_title.mp3"
+		and env.TemucraftMusicTracks.ot == "Sound\\music\\citymusic\\orgrimmar\\orgrimmar01-moment.mp3"
+		and played[1] == "Sound\\Music\\Temucraft\\Glue\\mus_70_kingdomswillburn_maintitle.mp3" and played[2] == "Sound\\Music\\Temucraft\\Glue\\x.mp3" and #played == 2);
+end
 if ( failed > 0 ) then print(failed.." failed"); os.exit(1); end
 print("all passed");

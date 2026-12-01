@@ -85,6 +85,10 @@ GLUE_ART_FILES = []
 # gen_name_filters.py, gen_racials.py and gen_race_portraits.py; see GENERATORS)
 GLUE_FILES = ["TemucraftGlueSafety.lua", "TemucraftVersion.lua", "TemucraftGlueData.lua", "TemucraftNameFilters.lua",
               "TemucraftRacialsData.lua", "TemucraftRacePortraits.lua", "TemucraftCharCreate.lua", "TemucraftCharSelect.lua", "TemucraftGlueOptions.lua"]
+# listed in GlueXML.toc (after GLUE_FILES) but packed into another patch, not patch-^: TemucraftGlueMusic.lua goes into
+# Data\\patch-0.MPQ with the quiet login music (_tools/client-fixes-2026-12-01/build_glue_music.py); a client without
+# that patch has no such file and plays the original tracks
+GLUE_FILES_ELSEWHERE = ["TemucraftGlueMusic.lua"]
 # Interface\\<file> (listed as ..\\<file> in GlueXML.toc, like LoginUI.lua): the launcher writes its own loose copy
 # (TemucraftCharSummary.lua: spec, professions, gold and unread mail for the character select tooltips)
 ROOT_GLUE_FILES = ["TemucraftScenes.lua", "TemucraftCharSummary.lua"]
@@ -134,7 +138,7 @@ def main():
         insert_before(open(os.path.join(HERE, "base", "FrameXML.toc"), encoding="latin-1").read(), "## add new modules above", FRAME_FILES))
     add("Interface\\GlueXML\\GlueXML.toc",
         insert_before(open(os.path.join(HERE, "base", "GlueXML.toc"), encoding="latin-1").read(), "## this always runs last",
-                      GLUE_FILES + ["..\\" + f for f in ROOT_GLUE_FILES]))
+                      GLUE_FILES + GLUE_FILES_ELSEWHERE + ["..\\" + f for f in ROOT_GLUE_FILES]))
     for f in FRAME_FILES:
         add("Interface\\FrameXML\\" + f, open(os.path.join(HERE, "Interface", "FrameXML", *f.split("\\"))).read().replace("@VERSION@", version))
     for f in ART_FILES:
