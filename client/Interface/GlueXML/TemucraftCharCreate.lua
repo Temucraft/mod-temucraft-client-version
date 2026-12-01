@@ -1220,6 +1220,48 @@ local function Randomize()
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- Zoom to the face (Appearance step). 3.3.5 Lua can't move the character create camera: it is part of the scene model,
+-- so the frame's SetPosition / SetModelScale move it along with the scene. TemucraftCharCreateZoom comes from
+-- TemucraftCrash 1.4.0 (version.dll, the Mods option "Crash reports"); without it none of this does anything.
+-- A face / hair / facial hair click moves in to the face, a skin click back out; the mouse wheel zooms in and out.
+---------------------------------------------------------------------------------------------------------------------
+Logic.ZOOM_STEP = 0.25;
+Logic.ZOOM_FACE_OPTIONS = { [2] = true, [3] = true, [4] = true, [5] = true };   -- face, hair style, hair colour, facial hair
+Logic.ZOOM_DISTANCE = {};   -- [race file] = face distance in character heights, for any race that needs it (default 0.9)
+
+-- eased: about a third of a second to get there
+function Logic.ZoomToward(now, goal, elapsed)
+	local v = now + (goal - now) * math.min(1, (elapsed or 0) * 10);
+	if ( math.abs(goal - v) < 0.002 ) then v = goal; end
+	return v;
+end
+
+local zoomNow, zoomGoal, zoomSent = 0, 0, false;
+local function ZoomCustomizing()
+	return TemucraftCharCreateZoom ~= nil and CharacterCreateFrame.state == "CUSTOMIZATION";
+end
+local function ZoomForOption(id)
+	if ( ZoomCustomizing() ) then
+		zoomGoal = Logic.ZOOM_FACE_OPTIONS[id] and 1 or 0;
+	end
+end
+local function ZoomWheel(self, delta)
+	if ( ZoomCustomizing() ) then
+		zoomGoal = math.max(0, math.min(1, zoomGoal + (delta or 0) * Logic.ZOOM_STEP));
+	end
+end
+local function ZoomUpdate(self, elapsed)
+	if ( not TemucraftCharCreateZoom ) then return; end
+	if ( CharacterCreateFrame.state ~= "CUSTOMIZATION" ) then zoomGoal = 0; end
+	zoomNow = Logic.ZoomToward(zoomNow, zoomGoal, elapsed);
+	-- every frame while zoomed (the game puts its own camera back each frame); once more at 0 to let go
+	if ( zoomNow > 0 or zoomSent ) then
+		TemucraftCharCreateZoom(zoomNow, Logic.ZOOM_DISTANCE[string.upper(SelectedFile() or "")]);
+		zoomSent = zoomNow > 0;
+	end
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- Hide the interface, turn with the arrow keys
 ---------------------------------------------------------------------------------------------------------------------
 local hidden, turning = false, nil;
@@ -1393,6 +1435,7 @@ local function Build()
 			local delta = (dir == "Left") and -1 or 1;
 			arrow:SetScript("OnClick", function()
 				PlaySound("gsCharacterCreationLook");
+				ZoomForOption(id);
 				Cycle(id, delta);
 				Refresh();
 			end);
@@ -1400,6 +1443,7 @@ local function Build()
 		-- a click on the row itself: left = next, right = back (like the stock buttons)
 		row:SetScript("OnClick", function(self, button)
 			PlaySound("gsCharacterCreationLook");
+			ZoomForOption(id);
 			Cycle(id, (button == "RightButton") and -1 or 1);
 			Refresh();
 		end);
@@ -1450,7 +1494,17 @@ local function Build()
 	root.catcher:SetFrameLevel(root:GetFrameLevel() + 15);
 	root.catcher:RegisterForClicks("LeftButtonUp", "RightButtonUp");
 	root.catcher:SetScript("OnClick", function() ToggleHidden(); end);
+	root.catcher:EnableMouseWheel(true);
+	root.catcher:SetScript("OnMouseWheel", ZoomWheel);
 	root.catcher:Hide();
+	-- the mouse wheel over the scene (between the side panels, below root so its buttons still get their clicks)
+	root.zoom = CreateFrame("Frame", "TemucraftCreateZoom", CharacterCreate);
+	root.zoom:SetPoint("TOPLEFT", CharacterCreate, "TOPLEFT", 310, -110);
+	root.zoom:SetPoint("BOTTOMRIGHT", CharacterCreate, "BOTTOMRIGHT", -310, 80);
+	root.zoom:SetFrameLevel(math.max(1, root:GetFrameLevel() - 1));
+	root.zoom:EnableMouseWheel(true);
+	root.zoom:SetScript("OnMouseWheel", ZoomWheel);
+	root.zoom:SetScript("OnUpdate", ZoomUpdate);
 	-- arrow keys: held = keeps turning, as the rotate buttons
 	root.keys = CreateFrame("Frame", nil, CharacterCreate);
 	root.keys:SetScript("OnUpdate", function()
@@ -1536,6 +1590,7 @@ local function OnShow()
 	end
 	lastDeathKnight = nil;
 	serverNameError, turning = nil, nil;
+	zoomNow, zoomGoal = 0, 0;
 	hidden = false;
 	root.catcher:Hide();
 	root.eye.icon:SetDesaturated(nil);
