@@ -54,7 +54,26 @@ end
 
 if ( not CreateFrame ) then return; end   -- tests load only the logic
 
-local BUTTON_WIDTH, SUB_WIDTH, BUTTON_HEIGHT = 170, 150, 24;
+-- a bit bigger, like retail's menu: wider buttons, taller rows, a slightly larger font (ROW_GAP between rows,
+-- L.Rows' gaps plus GROUP_EXTRA between the groups)
+local BUTTON_WIDTH, SUB_WIDTH, BUTTON_HEIGHT = 210, 186, 30;
+local ROW_GAP, GROUP_EXTRA, FONT_SIZE = 4, 4, 14;
+local menuFont, menuFontDisabled;
+local function MenuFonts()
+	if ( menuFont ) then return menuFont, menuFontDisabled; end
+	local function Bigger(name, base)
+		local font = CreateFont and CreateFont(name);
+		if ( not font or not base ) then return base; end
+		if ( font.SetFontObject ) then font:SetFontObject(base); end
+		local path, _, flags;
+		if ( base.GetFont ) then path, _, flags = base:GetFont(); end
+		if ( path and font.SetFont ) then font:SetFont(path, FONT_SIZE, flags); end
+		return font;
+	end
+	menuFont = Bigger("TemucraftGameMenuFont", GameFontHighlight);
+	menuFontDisabled = Bigger("TemucraftGameMenuFontDisabled", GameFontDisable);
+	return menuFont, menuFontDisabled;
+end
 local STOCK = { "GameMenuButtonOptions", "GameMenuButtonSoundOptions", "GameMenuButtonUIOptions", "GameMenuButtonMacOptions",
 	"GameMenuButtonKeybindings", "GameMenuButtonMacros", "GameMenuButtonRatings", "GameMenuButtonLogout", "GameMenuButtonQuit",
 	"GameMenuButtonContinue" };
@@ -226,9 +245,10 @@ local function Look()
 end
 local function Style(b, other, width, height)
 	b:SetWidth(width); b:SetHeight(height);
-	b:SetNormalFontObject(GameFontHighlight);
-	b:SetHighlightFontObject(GameFontHighlight);
-	b:SetDisabledFontObject(GameFontDisable);
+	local font, disabled = MenuFonts();
+	b:SetNormalFontObject(font);
+	b:SetHighlightFontObject(font);
+	b:SetDisabledFontObject(disabled);
 	if ( not other or b.temucraftStyled ) then return; end
 	b.temucraftStyled = true;
 	-- an addon's own skin (DragonUI's red three-slice, ElvUI ...) goes
@@ -252,7 +272,7 @@ local function HeaderText(new)
 end
 
 function Layout()
-	if ( TemucraftUI_IsClassic("menu") ) then HeaderText(false); Classic(); return; end
+	if ( TemucraftUI_IsClassic("menu") ) then GameMenuFrame:SetScale(1); HeaderText(false); Classic(); return; end
 	laying = true;
 	HeaderText(true);
 	GameMenuFrame:SetBackdrop(NEW_BACKDROP);
@@ -267,7 +287,7 @@ function Layout()
 	for _, name in ipairs(extra.others) do isOther[name] = true; Watch(_G[name]); end
 	if ( not extra.classicoptions ) then optionsOpen = false; end
 	for _, row in ipairs(L.Rows(optionsOpen, IsMacClient(), extra)) do
-		local key, gap, sub = row[1], row[2] or 2, row[3];
+		local key, gap, sub = row[1], row[2] and (row[2] + GROUP_EXTRA) or ROW_GAP, row[3];
 		local b = ours[key] or _G[key];
 		if ( b ) then
 			inRows[b] = true;
@@ -291,6 +311,10 @@ function Layout()
 	for _, b in pairs(ours) do if ( not inRows[b] ) then b:Hide(); end end
 	GameMenuFrame:SetWidth(BUTTON_WIDTH + 44);
 	GameMenuFrame:SetHeight(height + 16);
+	-- it scales with the UI scale (a child of UIParent); on a small screen it shrinks to fit, centred
+	local room = UIParent and UIParent:GetHeight() or 0;
+	local need = height + 16;
+	GameMenuFrame:SetScale((room > 0 and need > room - 40) and math.max(0.6, (room - 40) / need) or 1);
 	laying = false;
 end
 

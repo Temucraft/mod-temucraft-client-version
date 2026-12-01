@@ -705,7 +705,7 @@ Update = function()
 			end
 			b.name:SetPoint("RIGHT", b.warband, "LEFT", -4, 0);
 			if ( line.kind == "group" ) then
-				b.name:SetFontObject(GameFontNormal);
+				b.name:SetFontObject(GameFontHighlight);   -- a header: plain white text, like the other tabs' and retail's
 				b.name:SetText(line.name);
 				if ( b.header ) then b.header:Show(); b.band:SetTexture(0, 0, 0, 0); else b.band:SetTexture(1, 0.82, 0, 0.12); end
 				b.bar:Hide(); b.warband:Hide();

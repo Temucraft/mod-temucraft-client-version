@@ -275,10 +275,10 @@ frame:Hide();
 
 ----------------------------------------------------------------------------------------------------------------------
 -- The look: the shared Temucraft window look (TemucraftStyle.lua: the gold border and header over the achievement
--- window's stone, parchment insets with a thin gold edge, the achievement categories' dark bar behind list section
--- headers and their gold highlight). Other files of this window use it through TemucraftCharacter_Panel(parent) (a
--- new inset box), TemucraftCharacter_Inset(frame) and TemucraftCharacter_HeaderBar(row) (a hidden bar behind a list
--- row), which fall back to plain dark boxes without TemucraftStyle.lua.
+-- window's stone, parchment insets with a thin gold edge, list section headers as plain text over a faint
+-- line, like retail's, and their gold highlight). Other files of this window use it through TemucraftCharacter_Panel(parent) (a
+-- new inset box), TemucraftCharacter_Inset(frame) and TemucraftCharacter_HeaderBar(row) (a hidden line under a list
+-- header row), which fall back to plain dark boxes without TemucraftStyle.lua.
 ----------------------------------------------------------------------------------------------------------------------
 function TemucraftCharacter_Inset(f)
 	if ( TemucraftStyle_Inset ) then
@@ -291,16 +291,14 @@ function TemucraftCharacter_Inset(f)
 	end
 	return f;
 end
+-- Like retail's list headers (and the Options window's): no bar behind the header's text, only a faint line under
+-- the row, so the +/- and the name read as plain text on every tab (Reputation, Skills, Currency, Honor)
 function TemucraftCharacter_HeaderBar(row)
-	local t;
-	if ( TemucraftStyle_Bar ) then
-		t = TemucraftStyle_Bar(row);
-	else
-		t = row:CreateTexture(nil, "BACKGROUND");
-		t:SetTexture("Interface\\AchievementFrame\\UI-Achievement-Category-Background");
-		t:SetTexCoord(0, 0.6640625, 0, 1);
-		t:SetAllPoints(row);
-	end
+	local t = row:CreateTexture(nil, "BACKGROUND");
+	t:SetTexture(1, 1, 1, 0.12);
+	t:SetHeight(1);
+	t:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0);
+	t:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0);
 	t:Hide();
 	return t;
 end

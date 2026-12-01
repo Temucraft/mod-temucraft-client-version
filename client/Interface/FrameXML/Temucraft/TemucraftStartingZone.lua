@@ -285,6 +285,18 @@ L.MAPS = {
 	[10222] = { "IslandCrestfall", 11040.0, 9813.3, -5066.7, -5866.7 },
 };
 
+-- the first-login queue (TemucraftFirstLogin.lua): this window comes first. Until the server has had time to send it
+-- (it asks a few seconds after entering the world, only characters up to Temucraft.StartingZone.MaxLevel, 5 by
+-- default), the prompts after it wait.
+L.WAIT = 10;          -- seconds after entering the world
+L.WAIT_LEVEL = 10;    -- above this level the server never asks: nothing to wait for
+function L.Expect(queue, level)
+	if ( not queue ) then return; end
+	if ( level and level > L.WAIT_LEVEL ) then queue:Done("StartingZone"); else queue:Expect("StartingZone", L.WAIT); end
+end
+
+if ( TemucraftFirstLogin ) then TemucraftFirstLogin:Expect("StartingZone"); end   -- held until entering the world
+
 if ( not CreateFrame ) then return; end   -- tests load only the logic
 
 local CARD_GAP, NAME_H = 18, 30;
@@ -441,30 +453,49 @@ local function Create()
 	AddSetShown(frame.prev); AddSetShown(frame.next); AddSetShown(frame.pageText);
 	frame:SetScript("OnHide", function()
 		if ( not picked ) then Send("CLOSE"); end
+		if ( TemucraftFirstLogin ) then TemucraftFirstLogin:Done("StartingZone"); end
 	end);
 	table.insert(UISpecialFrames, "TemucraftStartingZoneFrame");   -- Esc closes it
 	frame:Hide();
 end
 
+local function ShowWindow()
+	if ( not L.zones ) then return; end
+	if ( not frame ) then Create(); end
+	picked = false;
+	page = 1;
+	Layout();
+	frame:Show();
+	PlaySound("igQuestListOpen");
+end
+
+local entered = false;
 local events = CreateFrame("Frame", "TemucraftStartingZoneEvents");
 events:RegisterEvent("PLAYER_ENTERING_WORLD");
 events:RegisterEvent("CHAT_MSG_ADDON");
 events:SetScript("OnEvent", function(self, event, prefix, message, channel, sender)
 	if ( event == "PLAYER_ENTERING_WORLD" ) then
 		Send("HELLO");
+		if ( not entered ) then
+			entered = true;
+			L.Expect(TemucraftFirstLogin, UnitLevel("player"));
+		end
 		return;
 	end
 	if ( prefix ~= L.PREFIX or channel ~= "WHISPER" or sender ~= UnitName("player") ) then return; end
 	local action = L.OnMessage(message);
 	if ( action == "show" ) then
-		if ( not frame ) then Create(); end
-		picked = false;
-		page = 1;
-		Layout();
-		frame:Show();
-		PlaySound("igQuestListOpen");
-	elseif ( action == "hide" and frame and frame:IsShown() ) then
-		picked = true;
-		frame:Hide();
+		-- one prompt at a time: after the queue's earlier ones, never over another one that is up
+		if ( TemucraftFirstLogin ) then
+			TemucraftFirstLogin:Add("StartingZone", ShowWindow, function() return frame and frame:IsShown(); end);
+		else
+			ShowWindow();
+		end
+	elseif ( action == "hide" ) then
+		if ( frame and frame:IsShown() ) then
+			picked = true;
+			frame:Hide();
+		end
+		if ( TemucraftFirstLogin ) then TemucraftFirstLogin:Done("StartingZone"); end
 	end
 end);

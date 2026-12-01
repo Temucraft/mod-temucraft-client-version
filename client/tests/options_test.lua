@@ -14,7 +14,29 @@ local list = O.GameList();
 local names = {};
 for _, item in ipairs(list) do table.insert(names, (item.kind == "section" and "#" or "")..item.text); end
 check("game list", table.concat(names, ",") == "#Gameplay,Controls,Interface,Action Bars,Combat,Social,Keybindings,Nameplates,"
-	.."#Accessibility,General,Colors,#System,Graphics,Audio,Languages,Network");
+	.."#Accessibility,General,Colors,#System,Graphics,Audio");
+local closed = O.GameList({ Gameplay = true });
+check("a collapsed section lists no pages", closed[1].kind == "section" and closed[1].collapsed == true and closed[2].text == "Accessibility"
+	and #closed == #list - 7);
+check("no Network or Languages pages; their rows moved", O.Page("network") == O.Page("graphics") and O.Page("languages") == O.Page("graphics"));
+local moved = {};
+for _, p in ipairs(O.PAGES) do
+	for _, g in ipairs(p.groups or {}) do
+		for _, r in ipairs(g.rows) do if ( r.cvar ) then moved[r.cvar] = p.key; end end
+	end
+end
+check("Optimize Network for Speed on Graphics, Advanced Combat Logging on Combat", moved.disableServerNagle == "graphics" and moved.advancedCombatLogging == "combat");
+local emptyPage = false;
+for _, p in ipairs(O.PAGES) do
+	if ( p.kind ~= "keybindings" ) then
+		local real = 0;
+		for _, g in ipairs(p.groups or {}) do
+			for _, r in ipairs(g.rows) do if ( r.kind ~= "note" and r.kind ~= "text" ) then real = real + 1; end end
+		end
+		if ( real == 0 ) then emptyPage = p.key; end
+	end
+end
+check("no page without a real setting", emptyPage == false);
 local keys, dup = {}, false;
 for _, p in ipairs(O.PAGES) do if ( keys[p.key] ) then dup = true; end keys[p.key] = true; end
 check("page keys unique", not dup and O.Page("graphics").apply and O.Page("keybindings").kind == "keybindings");
@@ -76,6 +98,14 @@ local groups = O.GroupBindings({ { "HEADER_MOVEMENT" }, { "MOVEFORWARD", "W", "U
 	{ "HEADER_CHAT" }, { "OPENCHAT", "ENTER" } }, function(c) return texts[c]; end);
 check("binding groups", #groups == 2 and groups[1].text == "Movement Keys" and #groups[1].rows == 2 and groups[2].rows[1][1] == "OPENCHAT");
 check("bindings before any header", O.GroupBindings({ { "X" } }, function() end)[1].text == "Other");
+-- the stock spacer BINDING_HEADER_BLANK is "  " (two spaces): no nameless category, its bindings stay in the totem bar's
+local texts2 = { HEADER_MULTICASTFUNCTIONS = "Shaman Totem Bar Functions", HEADER_BLANK = "  ", HEADER_TARGETING = "Targeting Functions" };
+local g2 = O.GroupBindings({ { "HEADER_MULTICASTFUNCTIONS" }, { "MULTICASTSUMMONBUTTON1" }, { "HEADER_BLANK" }, { "MULTICASTSUMMONBUTTON2" },
+	{ "HEADER_BLANK2" }, { "MULTICASTSUMMONBUTTON3" }, { "HEADER_TARGETING" }, { "TARGETNEARESTENEMY" } }, function(c) return texts2[c]; end);
+check("blank spacer headers keep the group going", #g2 == 2 and g2[1].text == "Shaman Totem Bar Functions" and #g2[1].rows == 3 and g2[2].text == "Targeting Functions");
+local g3 = O.GroupBindings({ { "HEADER_MY_ADDON" }, { "MYADDON_TOGGLE" }, { "HEADER_EMPTY_ONE" } }, function() return nil; end);
+check("an addon header without its string is named from its id; empty groups left out", #g3 == 1 and g3[1].text == "My Addon");
+check("header names", O.HeaderName("HEADER_X", " Questie ") == "Questie" and O.HeaderName("HEADER_BLANK6", nil) == nil and O.HeaderName("HEADER_DRAGON_UI", "") == "Dragon Ui");
 
 -- AddOns tab
 local cats = { { name = "zeta" }, { name = "Alpha" }, { name = "Alpha Sub", parent = "Alpha" }, { name = "|cff00ff00Beta|r" } };

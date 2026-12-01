@@ -32,6 +32,8 @@ import argparse, ctypes, os, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRAME_FILES = ["Temucraft\\TemucraftCore.lua",
+               # the first-login queue (before every file and addon that puts a prompt in it)
+               "Temucraft\\TemucraftFirstLogin.lua",
                # the shared window look (TemucraftStyle_Window / _Inset / _Header ...), before every window that uses it
                "Temucraft\\TemucraftStyle.lua", "Temucraft\\TemucraftMissions.lua", "Temucraft\\TemucraftDisguise.lua",
                "Temucraft\\TemucraftAutoLearn.lua", "Temucraft\\TemucraftHeritage.lua",

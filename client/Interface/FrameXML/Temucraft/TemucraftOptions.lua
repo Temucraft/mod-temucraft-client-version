@@ -147,6 +147,7 @@ L.PAGES = {
 			I("CombatPanelFocusCastKeyDropDown", nil, "Focus Cast Key"),
 			I("CombatPanelEnemyCastBarsOnPortrait", nil, "Enemy Cast Bar on Portrait"),
 			I("CombatPanelEnemyCastBarsOnNameplates", nil, "Enemy Cast Bar on Nameplates"),
+			CV("advancedCombatLogging", "Advanced Combat Logging", "Writes more detail into the combat log (for combat log tools)."),
 		} },
 		{ header = "Combat Text", rows = {
 			I("CombatTextPanelTargetDamage", nil, "Show Damage"),
@@ -271,6 +272,9 @@ L.PAGES = {
 			CVS("maxFPS", "Max Frame Rate", 0, 200, 5, "Frames per second at most (0 = no limit)."),
 			CVS("maxFPSBk", "Max Background Frame Rate", 0, 200, 5, "Frames per second at most while the game is in the background (0 = no limit)."),
 		} },
+		{ header = "Network", rows = {
+			CV("disableServerNagle", "Optimize Network for Speed", "Sends data at once instead of bundling it: lower latency for more bandwidth."),
+		} },
 	} },
 	{ key = "audio", section = "System", title = "Audio", groups = {
 		{ rows = {
@@ -304,33 +308,32 @@ L.PAGES = {
 			A("SoundPanelSoundChannels", nil, "Sound Channels", { release = true }),
 		} },
 	} },
-	{ key = "languages", section = "System", title = "Languages", groups = {
-		{ rows = {
-			{ kind = "text", label = "Text Language", value = "locale" },
-			{ kind = "text", label = "Audio Language", value = "audiolocale" },
-			{ kind = "note", text = "The client's language is set by the launcher and the installed language files." },
-		} },
-	} },
-	{ key = "network", section = "System", title = "Network", groups = {
-		{ rows = {
-			CV("disableServerNagle", "Optimize Network for Speed", "Sends data at once instead of bundling it: lower latency for more bandwidth."),
-			CV("advancedCombatLogging", "Advanced Combat Logging"),
-			{ kind = "note", text = "Nothing else to set here: 3.3.5 has no other network options.", ifEmpty = true },
-		} },
-	} },
+	-- No Languages or Network pages: the language is the launcher's (nothing to set in game), and the two network
+	-- settings 3.3.5 has are on Graphics (Optimize Network for Speed) and Combat (Advanced Combat Logging).
 };
+-- old page keys that now open the page their rows moved to
+L.MOVED = { network = "graphics", languages = "graphics" };
 
 function L.Page(key)
+	key = L.MOVED[key] or key;
 	for _, p in ipairs(L.PAGES) do if ( p.key == key ) then return p; end end
 end
 
--- the left list of the Game tab: { kind = "section", text } and { kind = "page", page }
-function L.GameList()
+-- the left list of the Game tab: { kind = "section", text, collapsed } and { kind = "page", page } under it (none
+-- under a collapsed section). collapsed[section] = true; a section without pages isn't listed.
+function L.GameList(collapsed)
 	local out = {};
 	for _, section in ipairs(L.SECTIONS) do
-		table.insert(out, { kind = "section", text = section });
+		local pages = {};
 		for _, p in ipairs(L.PAGES) do
-			if ( p.section == section ) then table.insert(out, { kind = "page", page = p, text = p.title }); end
+			if ( p.section == section ) then table.insert(pages, { kind = "page", page = p, text = p.title }); end
+		end
+		if ( #pages > 0 ) then
+			local closed = collapsed and collapsed[section] and true or false;
+			table.insert(out, { kind = "section", text = section, collapsed = closed });
+			if ( not closed ) then
+				for _, item in ipairs(pages) do table.insert(out, item); end
+			end
 		end
 	end
 	return out;
@@ -408,15 +411,26 @@ function L.KeyFromInput(key, shift, ctrl, alt)
 	return key;
 end
 
--- the bindings (GetBinding order: { command, key1, key2 }) under their headers ("HEADER_..."); blank headers
--- (no text) keep the group going
+-- the bindings (GetBinding order: { command, key1, key2 }) under their headers ("HEADER_..."). The stock spacers
+-- (HEADER_BLANK .. HEADER_BLANK6, in the totem bar and multi action bar blocks; BINDING_HEADER_BLANK is "  ")
+-- keep the group going. Any other header without a name (an addon's Bindings.xml without its BINDING_HEADER_
+-- string) is named from its id ("HEADER_MY_ADDON" -> "My Addon"). Groups without bindings are left out.
+function L.HeaderName(command, text)
+	text = text and string.match(text, "^%s*(.-)%s*$") or "";
+	if ( text ~= "" ) then return text; end
+	local id = string.match(command, "^HEADER_(.+)$");
+	if ( not id or string.match(id, "^BLANK%d*$") ) then return nil; end
+	id = string.lower(string.gsub(id, "_+", " "));
+	return (string.gsub(id, "(%a)(%w*)", function(a, b) return string.upper(a)..b; end));
+end
+
 function L.GroupBindings(list, headerText)
 	local groups, current = {}, nil;
 	for _, b in ipairs(list) do
 		local command = b[1];
 		if ( string.sub(command, 1, 6) == "HEADER" ) then
-			local text = headerText and headerText(command);
-			if ( text and text ~= "" ) then
+			local text = L.HeaderName(command, headerText and headerText(command));
+			if ( text ) then
 				current = { header = command, text = text, rows = {} };
 				table.insert(groups, current);
 			end
@@ -425,6 +439,7 @@ function L.GroupBindings(list, headerText)
 			table.insert(current.rows, b);
 		end
 	end
+	for i = #groups, 1, -1 do if ( #groups[i].rows == 0 ) then table.remove(groups, i); end end
 	return groups;
 end
 
@@ -1320,19 +1335,21 @@ local function BindingRow(command)
 	return r;
 end
 
+-- a category header like retail's: the +/- and the name as plain text (no bar behind it), a soft highlight on hover;
+-- its bindings are indented under it when open
 local function BindingBar(group)
 	local b = bind.bars[group.header];
 	if ( not b ) then
 		b = CreateFrame("Button", nil, child);
-		b:SetWidth(CHILD_W - 10); b:SetHeight(24);
-		TemucraftStyle_Bar(b);
+		b:SetWidth(CHILD_W - 10); b:SetHeight(26);
 		local icon = b:CreateTexture(nil, "ARTWORK");
-		icon:SetWidth(14); icon:SetHeight(14); icon:SetPoint("LEFT", 8, 0);
+		icon:SetWidth(14); icon:SetHeight(14); icon:SetPoint("LEFT", 10, 0);
 		b.icon = icon;
-		local text = b:CreateFontString(nil, "ARTWORK", "GameFontNormal");
-		text:SetPoint("LEFT", icon, "RIGHT", 8, 0);
+		local text = b:CreateFontString(nil, "ARTWORK", "GameFontHighlight");
+		text:SetPoint("LEFT", icon, "RIGHT", 6, 0);
 		b.text = text;
-		TemucraftStyle_Highlight(b);
+		local hl = Solid(b, "HIGHLIGHT", 1, 1, 1, 0.08);
+		hl:SetAllPoints(b);
 		b:SetScript("OnClick", function()
 			bind.expanded[group.header] = not bind.expanded[group.header];
 			PlaySound(bind.expanded[group.header] and "igMainMenuOptionCheckBoxOn" or "igMainMenuOptionCheckBoxOff");
@@ -1404,7 +1421,7 @@ local function LayoutPage(page, y, query)
 				if ( query ) then
 					y = Place(Header(page.title.." - "..g.text), y);
 				else
-					y = Place(BindingBar(g), y) + 2;
+					y = Place(BindingBar(g), y) + (bind.expanded[g.header] and 2 or 0);
 				end
 				if ( query or bind.expanded[g.header] ) then
 					for _, b in ipairs(matching) do
@@ -1412,6 +1429,7 @@ local function LayoutPage(page, y, query)
 						y = Place(r, y);
 						table.insert(visibleRows, r);
 					end
+					if ( not query ) then y = y + 6; end   -- a little space before the next header
 				end
 			end
 		end
@@ -1595,23 +1613,24 @@ local function ShowAddonPanel(p)
 end
 
 -- [[ the left list ]] --
+-- Like retail's: a section header is plain white text with its +/- (no bar behind it), its pages are indented under
+-- it, evenly spaced (rows of ROW, every PITCH), and the selected row has one soft highlight bar behind it (white
+-- text); the mouse-over row a fainter one. The AddOns tab: an addon with sub-pages has its +/- on the left, the
+-- sub-pages indented under it.
+local LIST_ROW, LIST_PITCH, LIST_SECTION, LIST_SECTION_GAP = 20, 22, 26, 10;
 local listButtons = {};
 local function ListButton(i)
 	local b = listButtons[i];
 	if ( b ) then return b; end
 	b = CreateFrame("Button", nil, listChild);
-	b:SetWidth(LIST_W - 34); b:SetHeight(22);
-	b.bg = TemucraftStyle_Bar(b);
+	b:SetWidth(LIST_W - 34); b:SetHeight(LIST_ROW);
+	b.selected = Solid(b, "BACKGROUND", 1, 0.82, 0, 0.16);
+	b.selected:SetAllPoints(b);
 	local text = b:CreateFontString(nil, "ARTWORK", "GameFontNormal");
 	text:SetPoint("LEFT", 10, 0); text:SetPoint("RIGHT", -4, 0); text:SetJustifyH("LEFT");
 	b.text = text;
-	local hl = b:CreateTexture(nil, "HIGHLIGHT");
-	hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight"); hl:SetBlendMode("ADD"); hl:SetAlpha(0.35);
-	hl:SetAllPoints(); b.hl = hl;
-	b.glow = TemucraftStyle_Glow(b);
-	local line = Solid(b, "OVERLAY", 1, 0.82, 0, 1);
-	line:SetHeight(2); line:SetPoint("BOTTOMLEFT", 6, 1); line:SetPoint("BOTTOMRIGHT", -6, 1);
-	b.line = line;
+	b.hl = Solid(b, "HIGHLIGHT", 1, 1, 1, 0.08);
+	b.hl:SetAllPoints(b);
 	local toggle = CreateFrame("Button", nil, b);
 	toggle:SetWidth(14); toggle:SetHeight(14); toggle:SetPoint("LEFT", 4, 0);
 	b.toggle = toggle;
@@ -1621,37 +1640,44 @@ local function ListButton(i)
 	return b;
 end
 
+local function SetToggle(b, box)
+	if ( box ) then
+		b.toggle:Show();
+		b.toggle:SetNormalTexture(box == "-" and "Interface\\Buttons\\UI-MinusButton-UP" or "Interface\\Buttons\\UI-PlusButton-UP");
+		b.toggle:SetPushedTexture(box == "-" and "Interface\\Buttons\\UI-MinusButton-DOWN" or "Interface\\Buttons\\UI-PlusButton-DOWN");
+		b.toggle:SetHighlightTexture("Interface\\Buttons\\UI-PlusButton-Hilight", "ADD");
+	else
+		b.toggle:Hide();
+	end
+end
+
 local function DrawList(items)
 	local y = 0;
 	for i, item in ipairs(items) do
 		local b = ListButton(i);
-		b:ClearAllPoints();
-		b:SetPoint("TOPLEFT", listChild, "TOPLEFT", 0, -y);
 		b.onClick, b.onToggle = item.onClick, item.onToggle;
 		b.text:SetText(item.text);
+		b:EnableMouse(item.onClick ~= nil);
 		if ( item.kind == "section" ) then
-			b:SetHeight(24);
-			b.bg:Show(); b.hl:Hide(); b.glow:Hide(); b.line:Hide(); b.toggle:Hide();
-			b.text:SetFontObject(GameFontHighlight); b.text:SetPoint("LEFT", 8, 0);
-			b:EnableMouse(false);
-			y = y + 26;
+			if ( i > 1 ) then y = y + LIST_SECTION_GAP; end
+			b:SetHeight(LIST_SECTION);
+			b.selected:Hide();
+			b.text:SetFontObject(GameFontHighlight); b.text:SetTextColor(1, 1, 1);
+			SetToggle(b, item.onToggle and (item.collapsed and "+" or "-") or nil);
+			b.text:SetPoint("LEFT", item.onToggle and 22 or 6, 0);
+			b:ClearAllPoints();
+			b:SetPoint("TOPLEFT", listChild, "TOPLEFT", 0, -y);
+			y = y + LIST_SECTION;
 		else
-			b:SetHeight(22);
-			b.bg:Hide(); b.hl:Show();
-			b:EnableMouse(true);
+			b:SetHeight(LIST_ROW);
 			b.text:SetFontObject(item.depth == 1 and GameFontNormalSmall or GameFontNormal);
-			local x = (item.depth == 1) and 34 or (tab == "addons" and 22 or 14);
-			b.text:SetPoint("LEFT", x, 0);
-			if ( item.box ) then
-				b.toggle:Show();
-				b.toggle:SetNormalTexture(item.box == "-" and "Interface\\Buttons\\UI-MinusButton-UP" or "Interface\\Buttons\\UI-PlusButton-UP");
-				b.toggle:SetPushedTexture(item.box == "-" and "Interface\\Buttons\\UI-MinusButton-DOWN" or "Interface\\Buttons\\UI-PlusButton-DOWN");
-			else
-				b.toggle:Hide();
-			end
-			if ( item.selected ) then b.glow:Show(); b.line:Show(); b.text:SetTextColor(1, 1, 1);
-			else b.glow:Hide(); b.line:Hide(); b.text:SetTextColor(1, 0.82, 0); end
-			y = y + 23;
+			b.text:SetPoint("LEFT", (item.depth == 1) and 38 or 22, 0);
+			SetToggle(b, item.box);
+			if ( item.selected ) then b.selected:Show(); b.text:SetTextColor(1, 1, 1);
+			else b.selected:Hide(); b.text:SetTextColor(1, 0.82, 0); end
+			b:ClearAllPoints();
+			b:SetPoint("TOPLEFT", listChild, "TOPLEFT", 0, -y);
+			y = y + LIST_PITCH;
 		end
 		b:Show();
 	end
@@ -1660,12 +1686,18 @@ local function DrawList(items)
 end
 
 local lastGame, lastAddon = "controls", nil;
+local collapsed = {};
 
 local function GameItems()
 	local items = {};
-	for _, item in ipairs(L.GameList()) do
+	for _, item in ipairs(L.GameList(collapsed)) do
 		if ( item.kind == "section" ) then
-			table.insert(items, item);
+			local function flip()
+				collapsed[item.text] = not collapsed[item.text];
+				PlaySound(collapsed[item.text] and "igMainMenuOptionCheckBoxOff" or "igMainMenuOptionCheckBoxOn");
+				Refresh();
+			end
+			table.insert(items, { kind = "section", text = item.text, collapsed = item.collapsed, onClick = flip, onToggle = flip });
 		else
 			local page = item.page;
 			table.insert(items, { kind = "page", text = page.title, selected = (current == page),

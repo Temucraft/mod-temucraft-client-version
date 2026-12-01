@@ -1131,7 +1131,8 @@ end
 local ask = CreateFrame("Frame", "TemucraftTutorialAsk", UIParent);
 ask:SetWidth(330); ask:SetHeight(96);
 ask:SetPoint("TOP", 0, -160);
-ask:SetFrameStrata("HIGH");
+ask:SetFrameStrata("DIALOG");   -- a first-login prompt, like the starting zone and scaling windows (one at a time)
+ask:SetToplevel(true);
 ask:EnableMouse(false);
 ask:SetBackdrop(BACKDROP);
 ask:SetBackdropColor(0.03, 0.03, 0.03, 0.9);
@@ -1156,13 +1157,26 @@ end
 -- [[ deciding at login ]] --
 local played, waitPlayed;
 local realDisplay;
+local function Run(what)
+	if ( machine ) then return; end
+	if ( what == "start" ) then Begin(nil);
+	elseif ( what == "resume" ) then Begin(Get("C", "tutorial"));
+	elseif ( what == "ask" ) then ask:Show(); end
+	StockTips();
+end
 local function Decide()
 	if ( machine ) then return; end
 	local what = L.Start({ enabled = TemucraftTutorial_IsEnabled(), progress = Get("C", "tutorial"),
 		accountSeen = Get("A", "tutorial.seen") == "1", level = UnitLevel("player"), played = played, xp = UnitXP("player") });
-	if ( what == "start" ) then Begin(nil);
-	elseif ( what == "resume" ) then Begin(Get("C", "tutorial"));
-	elseif ( what == "ask" ) then ask:Show(); end
+	-- the first-login queue (TemucraftFirstLogin.lua): after the starting zone and scaling windows, one at a time
+	local queue = TemucraftFirstLogin;
+	if ( what and queue ) then
+		queue:Add("Tutorial", function() Run(what); end, function() return ask:IsShown() or panel:IsShown(); end);
+	elseif ( what ) then
+		Run(what);
+	elseif ( queue ) then
+		queue:Done("Tutorial");
+	end
 	StockTips();   -- not running: the game's tip button stays hidden
 end
 
