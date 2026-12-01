@@ -731,6 +731,9 @@ function Logic.Summary(data, realm, name)
 	return type(s) == "table" and s or nil;
 end
 
+-- the unread-mail tooltip opens to the LEFT of the envelope (on the right it covered the character's name)
+Logic.MAIL_TIP_ANCHOR = { "RIGHT", "LEFT", -4, 0 };
+
 function Logic.MailText(summary)
 	local mail = summary and summary.mail;
 	if ( type(mail) == "table" and #mail > 0 ) then
@@ -1711,7 +1714,10 @@ local function MakeCard(n)
 	ring:SetTexture(ART.ring);
 	ring:SetWidth(44); ring:SetHeight(44);
 	ring:SetPoint("TOPLEFT", b.mail, "TOPLEFT", 0, 0);
-	b.mail:SetScript("OnEnter", function(self) Tooltip(self, self:GetParent().mailText); end);
+	b.mail:SetScript("OnEnter", function(self)
+		local a = Logic.MAIL_TIP_ANCHOR;
+		Tooltip(self, self:GetParent().mailText, a[1], self, a[2], a[3], a[4]);
+	end);
 	b.mail:SetScript("OnLeave", HideTooltip);
 	b.mail:Hide();
 	b:EnableMouseWheel(true);

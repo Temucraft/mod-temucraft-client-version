@@ -33,6 +33,17 @@ shown = L.Filter(list, "bridle", { collected = true, missing = true, unknown = f
 check("search by source", #shown == 1 and shown[1].spell == 458);
 local warlock = L.Build(data, {}, function(id) return names[id], "i"; end, {}, 1, 9);
 check("class mask shows to its class", (function() for _, e in ipairs(warlock) do if ( e.spell == 23161 ) then return true; end end return false; end)());
+-- "(NOT IN USE)" pets (Alarming Clockbot) are hidden, and the mark never shows on one the character has
+do
+	local pets = { { 62514, 33199, 0, 0, "x.m2", "Alarming Clockbot (NOT IN USE)" }, { 62516, 33200, 0, 0, "y.m2", "Elwynn Lamb" },
+		{ 70, 1, 0, 0, "", "Old Thing (not in use)" } };
+	local pnames = { [62514] = "Alarming Clockbot", [62516] = "Elwynn Lamb", [70] = "Old Pet" };
+	local plist = L.Build(pets, { [70] = { index = 1, name = "Old Pet (NOT IN USE)", icon = "i", creature = 1 } }, function(id) return pnames[id], "i"; end, {}, 1, 1);
+	local seen = {};
+	for _, e in ipairs(plist) do seen[e.spell] = e; end
+	check("collections: (NOT IN USE) pets hidden", seen[62514] == nil and seen[62516] ~= nil);
+	check("collections: an owned one is kept, without the mark", seen[70] and seen[70].name == "Old Pet" and seen[70].source == "Old Thing");
+end
 local fav = L.ParseFavourites("458,6777");
 check("favourites round trip", L.SerializeFavourites(fav) == "458,6777");
 

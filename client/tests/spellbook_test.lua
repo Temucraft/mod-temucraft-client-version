@@ -40,9 +40,23 @@ local racials = L.Group({
 }, {}, "Rogue").racial;
 local titles = {};
 for _, s in ipairs(racials) do table.insert(titles, s.title); end
-check("racial categories", table.concat(titles, ",") == "Combat,Resistance,Weapon Skill,Lore,Racial");
-check("racial active subtitle is its sub-group", racials[1].entries[1].subtitle == "Blood Fury");
+check("racial categories: the race tooltip's, whole and in its order", table.concat(titles, ",") == "Combat (Blood Fury),Resistance (Stun),Weapon Skill (Axes),Lore (Old),Racial");
+check("racial active subtitle", racials[1].entries[1].subtitle == "Racial");
 check("racial passive effect", racials[2].entries[1].subtitle == "Stun duration reduced by 15%.");
+do
+	TEMUCRAFT_RACIAL_CATEGORIES = { byId = { [20572] = "Combat (Offense)" }, byName = { ["Shatter Curse"] = "Combat (Defense)" } };
+	local r = L.Group({
+		{ name = "Blood Fury", id = 20572, sub = "Racial", tab = 1, tabName = "General", passive = false, flags = 1 },
+		{ name = "Shatter Curse", sub = "Racial", tab = 1, tabName = "General", passive = false, flags = 1 },
+		{ name = "Spirit", sub = "Racial - Combat (Healing)", tab = 1, tabName = "General", passive = false, flags = 1 },
+		{ name = "Axes", sub = "Racial - Weapon Skill (Melee)", tab = 1, tabName = "General", passive = true, flags = 1 },
+	}, {}, "Rogue").racial;
+	local t = {};
+	for _, sct in ipairs(r) do table.insert(t, sct.title); end
+	check("racial categories: plain 'Racial' ones from the race tooltip's data, Combat (Defense / Healing / Offense) first",
+		table.concat(t, ",") == "Combat (Defense),Combat (Healing),Combat (Offense),Weapon Skill (Melee)", table.concat(t, ","));
+	TEMUCRAFT_RACIAL_CATEGORIES = nil;
+end
 check("racial category parse", L.RacialCategory("Racial - Weapon Skill (Axes)") == "Weapon Skill" and L.RacialCategory("Racial Passive") == nil);
 
 local filtered = L.Filter(books.class, "bear", nil);
@@ -106,5 +120,22 @@ check("professions read-only flag", ss[6].entries[1].profession and L.SkillRankT
 check("skills search", #L.Filter(ss, "staves") == 1 and #L.Filter(ss, "speak", function(e) return string.lower(e.description or ""); end) == 1);
 check("unknown skill falls back to its heading", L.SkillIcon("Foo", "Weapon Skills") == "Interface\\Icons\\INV_Sword_04");
 
+-- the spellbook's Racials tab uses the race tooltip's categories (TemucraftRacialCategories.lua, from the same data)
+do
+	TEMUCRAFT_RACIALS, TEMUCRAFT_RACIAL_CATEGORIES = nil, nil;
+	dofile(dir.."/Interface/GlueXML/TemucraftRacialsData.lua");
+	dofile(dir.."/Interface/FrameXML/Temucraft/TemucraftRacialCategories.lua");
+	local C = TEMUCRAFT_RACIAL_CATEGORIES;
+	local same, n = true, 0;
+	for _, list in pairs(TEMUCRAFT_RACIALS) do
+		for _, r in ipairs(list) do
+			n = n + 1;
+			if ( C.byId[r.id] ~= r.cat ) then same = false; print("  id", r.id, r.name, C.byId[r.id], r.cat); end
+		end
+	end
+	check("racial categories: every racial of the race tooltip, by spell id ("..n..")", same and n > 100);
+	check("racial categories: stock racials with a plain 'Racial' rank by name", C.byName["Blood Fury"] == "Combat (Offense)"
+		and C.byName["Shatter Curse"] ~= nil and C.byName["Blood Rite"] ~= nil and string.find(C.byName["Shatter Curse"], "^%a[%a ]* %(.+%)$") ~= nil);
+end
 if ( failed > 0 ) then print(failed.." failed"); os.exit(1); end
 print("all passed");

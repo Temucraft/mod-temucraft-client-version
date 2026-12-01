@@ -237,6 +237,28 @@ function L.Date(day, month, year, fmt)
 end
 
 -- the bar text of a category: "12/40", in comparison "12/40 (them 9)"
+-- The Summary's Recent Achievements rows (px from the row's right edge): shield, gap, date column, gap, text
+L.RECENT = { shieldRight = 8, shieldW = 36, shieldH = 32, gap = 10, dateW = 64, textRight = 8 + 36 + 10 + 64 + 8 };
+function L.RecentFits(r)
+	r = r or L.RECENT;
+	local dateRight = r.shieldRight + r.shieldW + r.gap;
+	return dateRight > r.shieldRight + r.shieldW and r.textRight >= dateRight + r.dateW;
+end
+
+-- The left list's category rows, like retail: the "+" / "-" and the name on the top line, the progress bar (with
+-- "done/total" inside it) on its own line under them, nothing on top of anything. Rows without a bar: the name in the
+-- middle. Offsets from the row's top left (y down is negative); the font is about 14 px high.
+L.CAT_ROW = { step = 42, height = 40, nameX = 22, nameY = -5, expandX = 5, expandY = -6, expandSize = 12,
+	barLeft = 22, barRight = -8, barBottom = 5, barHeight = 10, border = 3, font = 14 };
+-- true when the name line, the expand sign and the bar (with its border) don't overlap and fit in the row
+function L.CatRowFits(r)
+	r = r or L.CAT_ROW;
+	local nameBottom = r.nameY - r.font;
+	local barTop = -(r.height - r.barBottom - r.barHeight) + r.border;
+	local expandBottom = r.expandY - r.expandSize;
+	return nameBottom > barTop and expandBottom > barTop and r.expandX + r.expandSize <= r.nameX and r.barBottom - r.border >= 0;
+end
+
 function L.BarText(done, total, theirs)
 	local t = (done or 0).."/"..(total or 0);
 	if ( theirs ) then t = t.."  |cff88ccff"..theirs.."|r"; end
@@ -262,7 +284,7 @@ if ( not CreateFrame ) then return; end   -- tests load only the logic
 local AF = "Interface\\AchievementFrame\\";
 local WIDTH, HEIGHT, TREE_W = 840, 590, 220;
 local TOP_Y, BODY_Y = -36, -80;
-local CAT_H = 30;
+local CAT_H = L.CAT_ROW.step;   -- the name above its bar, not on it
 local ROW_H, ROW_GAP = 84, 4;          -- a closed achievement row
 local STAT_H = 22;
 local DESC_W = 0;                       -- set once the content width is known
@@ -558,26 +580,26 @@ end
 
 for i = 1, NUM_CATS do
 	local b = CreateFrame("Button", nil, treeBox);
-	b:SetHeight(CAT_H - 2);
+	local R = L.CAT_ROW;
+	b:SetHeight(R.height);
 	b:SetPoint("TOPLEFT", 8, -8 - (i - 1) * CAT_H);
 	b:SetPoint("RIGHT", treeScroll, "RIGHT", 0, 0);
 	b.bg = TemucraftStyle_Bar(b);
 	b.glow = TemucraftStyle_Glow(b);
 	TemucraftStyle_Highlight(b);
 	b.expand = b:CreateTexture(nil, "ARTWORK");
-	b.expand:SetWidth(12); b.expand:SetHeight(12);
-	b.expand:SetPoint("TOPLEFT", 4, -4);
+	b.expand:SetWidth(R.expandSize); b.expand:SetHeight(R.expandSize);
+	b.expand:SetPoint("TOPLEFT", R.expandX, R.expandY);
 	b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal");
-	b.name:SetPoint("TOPLEFT", 18, -4);
+	b.name:SetPoint("TOPLEFT", R.nameX, R.nameY);
 	b.name:SetPoint("RIGHT", -6, 0);
 	b.name:SetJustifyH("LEFT");
-	b.bar = Bar(b, 7);
-	b.bar:SetPoint("BOTTOMLEFT", 20, 5); b.bar:SetPoint("BOTTOMRIGHT", -46, 5);
-	b.bar.text:Hide();
-	b.count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall");
-	b.count:SetPoint("LEFT", b.bar, "RIGHT", 4, 0);
-	b.count:SetPoint("RIGHT", -2, 0);
-	b.count:SetJustifyH("RIGHT");
+	b.name:SetHeight(R.font);
+	b.bar = Bar(b, R.barHeight);
+	b.bar:SetPoint("BOTTOMLEFT", R.barLeft, R.barBottom); b.bar:SetPoint("BOTTOMRIGHT", R.barRight, R.barBottom);
+	-- "done/total" inside the bar (it sat beside the bar, over the row's edge)
+	b.count = b.bar.text;
+	b.count:SetFontObject(GameFontHighlightSmall);
 	b:SetScript("OnClick", function(self) if ( self.row ) then SelectCategory(self.row); end end);
 	b:SetScript("OnEnter", function(self)
 		local row = self.row;
@@ -630,19 +652,22 @@ for i = 1, 5 do
 	b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal");
 	b.name:SetTextColor(0.25, 0.12, 0); b.name:SetShadowOffset(0, 0);
 	b.name:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", 8, -1);
-	b.name:SetPoint("RIGHT", -110, 0); b.name:SetJustifyH("LEFT");
+	-- like retail: the points shield at the right edge, the date in its own column left of it, the name and the
+	-- description stop before the date (the shield lay over the date)
+	b.name:SetPoint("RIGHT", -L.RECENT.textRight, 0); b.name:SetJustifyH("LEFT");
 	b.desc = b:CreateFontString(nil, "OVERLAY", "GameFontBlackSmall");
 	b.desc:SetPoint("BOTTOMLEFT", b.icon, "BOTTOMRIGHT", 8, 1);
-	b.desc:SetPoint("RIGHT", -110, 0); b.desc:SetJustifyH("LEFT");
+	b.desc:SetPoint("RIGHT", -L.RECENT.textRight, 0); b.desc:SetJustifyH("LEFT");
 	b.shield = b:CreateTexture(nil, "ARTWORK");
 	b.shield:SetTexture(AF.."UI-Achievement-Shields");
 	b.shield:SetTexCoord(0, 0.5, 0, 0.45);
-	b.shield:SetWidth(34); b.shield:SetHeight(30);
-	b.shield:SetPoint("RIGHT", -8, 0);
+	b.shield:SetWidth(L.RECENT.shieldW); b.shield:SetHeight(L.RECENT.shieldH);
+	b.shield:SetPoint("RIGHT", -L.RECENT.shieldRight, 0);
 	b.points = b:CreateFontString(nil, "OVERLAY", "GameFontNormal");
 	b.points:SetPoint("CENTER", b.shield, "CENTER", 0, 1);
 	b.date = b:CreateFontString(nil, "OVERLAY", "GameFontBlackSmall");
-	b.date:SetPoint("RIGHT", b.shield, "LEFT", -6, 0);
+	b.date:SetWidth(L.RECENT.dateW); b.date:SetJustifyH("RIGHT");
+	b.date:SetPoint("RIGHT", b, "RIGHT", -(L.RECENT.shieldRight + L.RECENT.shieldW + L.RECENT.gap), 0);
 	b:SetScript("OnClick", function(self)
 		if ( IsModifiedClick("CHATLINK") and InsertLink(GetAchievementLink(self.id)) ) then return; end
 		TemucraftAchievements_Select(self.id);
@@ -1155,18 +1180,22 @@ function UpdateTree()
 				SetBar(b.bar, done or 0, total or 0);
 				b.bar:Show();
 				b.count:SetText(L.BarText(done, total, theirs));
-				b.name:SetPoint("TOPLEFT", 18, -3);
+				b.count:Show();
 			elseif ( row.id == L.FEAT_OF_STRENGTH ) then
 				b.bar:Hide();
-				b.count:SetText(select(2, GetCategoryNumAchievements(row.id)) or "");
-				b.name:SetPoint("TOPLEFT", 18, -8);
+				b.count:SetText("");
 			else
 				b.bar:Hide();
 				b.count:SetText("");
-				b.name:SetPoint("TOPLEFT", 18, -8);
 			end
+			-- with a bar: name and sign on the top line; without one: both in the middle of the row
+			local R = L.CAT_ROW;
+			local mid = -(R.height - R.font) / 2;
+			b.name:ClearAllPoints();
+			b.name:SetPoint("TOPLEFT", R.nameX, b.bar:IsShown() and R.nameY or mid);
+			b.name:SetPoint("RIGHT", -6, 0);
 			b.expand:ClearAllPoints();
-			b.expand:SetPoint("TOPLEFT", 4, b.bar:IsShown() and -4 or -8);
+			b.expand:SetPoint("TOPLEFT", R.expandX, b.bar:IsShown() and R.expandY or (mid - 1));
 			b:Show();
 		else
 			b:Hide();

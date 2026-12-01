@@ -28,6 +28,14 @@ function L.Allowed(raceMask, classMask, race, class)
 	return true;
 end
 
+-- "(NOT IN USE)" in a name or source (Blizzard's own mark on unused items, Alarming Clockbot): such an entry is hidden,
+-- unless the character has it (then the mark is taken out of the text)
+function L.NotInUse(text) return type(text) == "string" and string.find(string.upper(text), "NOT IN USE", 1, true) ~= nil; end
+function L.CleanText(text)
+	if ( type(text) ~= "string" ) then return text; end
+	return (string.gsub(string.gsub(text, "%s*%(%s*[Nn][Oo][Tt] [Ii][Nn] [Uu][Ss][Ee]%s*%)", ""), "^%s*(.-)%s*$", "%1"));
+end
+
 -- data rows { spell, creature, race, class, model, source }, owned[spell] = { index, name, icon, creature, active },
 -- names(spell) -> name, icon; returns the entries (favourites, then collected, then the rest, by name) and the counts
 function L.Build(data, owned, names, favourites, race, class)
@@ -39,11 +47,13 @@ function L.Build(data, owned, names, favourites, race, class)
 		if ( not seen[spell] and (have or L.Allowed(row[3], row[4], race, class)) ) then
 			local name, icon = names(spell);
 			if ( have ) then name, icon = have.name or name, have.icon or icon; end
+			if ( not have and (L.NotInUse(name) or L.NotInUse(row[6])) ) then name = nil; end   -- unused: hidden
 			if ( name ) then
+				name = L.CleanText(name);
 				seen[spell] = true;
 				local known = row[6] ~= "" or row[4] > 0;
 				table.insert(list, { spell = spell, name = name, icon = icon, creature = (have and have.creature) or row[2], model = row[5],
-					source = row[6], known = known or have ~= nil, owned = have ~= nil, index = have and have.index, active = have and have.active,
+					source = L.CleanText(row[6]), known = known or have ~= nil, owned = have ~= nil, index = have and have.index, active = have and have.active,
 					favourite = favourites[spell] and true or false });
 			end
 		end
@@ -51,7 +61,7 @@ function L.Build(data, owned, names, favourites, race, class)
 	for spell, have in pairs(owned) do
 		if ( not seen[spell] ) then
 			seen[spell] = true;
-			table.insert(list, { spell = spell, name = have.name, icon = have.icon, creature = have.creature, model = "", source = "",
+			table.insert(list, { spell = spell, name = L.CleanText(have.name), icon = have.icon, creature = have.creature, model = "", source = "",
 				known = true, owned = true, index = have.index, active = have.active, favourite = favourites[spell] and true or false });
 		end
 	end
@@ -547,6 +557,7 @@ local function Journal(kind, noun)
 		CallCompanion(kind, pool[math.random(#pool)].index);
 	end);
 	panel:SetScript("OnShow", function() Scene(); Refresh(); end);
+	panel.Redraw = function() if ( panel:IsShown() ) then Scene(); Refresh(); end end;
 	return panel;
 end
 
@@ -587,11 +598,31 @@ for i, label in ipairs(TAB_NAMES) do
 end
 PanelTemplates_SetNumTabs(frame, #TAB_NAMES);
 
+-- The first open drew nothing (no model, an empty list) until a tab was switched: the window's size isn't known on
+-- the frame it is first shown, so the page draws again a moment later, as a tab switch did.
+local redraw = CreateFrame("Frame");
+redraw:Hide();
+redraw:SetScript("OnUpdate", function(self, elapsed)
+	self.wait = (self.wait or 0) - elapsed;
+	self.frames = (self.frames or 0) + 1;
+	if ( self.frames < 2 and self.wait > 0 ) then return; end
+	local p = panels[current];
+	if ( frame:IsShown() and p and p.Redraw ) then p.Redraw(); end
+	self.passes = (self.passes or 1) - 1;
+	if ( self.passes <= 0 ) then self:Hide(); else self.frames, self.wait = 0, 0.25; end
+end);
+local function RedrawSoon()
+	redraw.frames, redraw.wait, redraw.passes = 0, 0, 2;   -- the next frame, then once more a quarter second later
+	redraw:Show();
+end
+TemucraftCollections_RedrawSoon = RedrawSoon;
+
 function TemucraftCollections_Toggle(index)
 	if ( frame:IsShown() and (not index or index == current) ) then frame:Hide(); return; end
 	if ( index and not TAB_READY[index] ) then index = 1; end
 	frame:Show();
 	Select(index or current);
+	RedrawSoon();
 end
 
 -- DragonUI's Pets & Mounts micro button opens a server's own window when there is a ToggleCollectionsJournal

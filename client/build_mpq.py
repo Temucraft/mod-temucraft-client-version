@@ -39,6 +39,8 @@ FRAME_FILES = ["Temucraft\\TemucraftCore.lua",
                "Temucraft\\TemucraftTokenPreview.lua", "Temucraft\\TemucraftCostumes.lua",
                "Temucraft\\TemucraftVanity.lua",
                "Temucraft\\TemucraftExpeditions.lua", "Temucraft\\TemucraftSpellInfo.lua",
+               # the race tooltip's racial categories for DragonUI's spellbook Racials tab (gen_racials.py)
+               "Temucraft\\TemucraftRacialCategories.lua",
                # after TemucraftSpellTabs.lua (the spell flags) and TemucraftAutoLearn.lua (the Train button)
                "Temucraft\\TemucraftStore.lua",
                # what DragonUI has taken over (before everything that asks: TemucraftPlayerSpells.lua, TemucraftInterface.lua)

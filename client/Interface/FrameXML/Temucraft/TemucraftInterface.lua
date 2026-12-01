@@ -93,10 +93,18 @@ local CHECKS = {
 	{ "Show SpellID / ItemID and icon names in tooltips",
 		function() return TemucraftUI_GetOption("tooltipids", true); end, function(on) TemucraftUI_SetOption("tooltipids", on); end },
 };
+-- the boxes and the DragonUI note scroll (in the Options window's AddOns > Temucraft page they ran out of the panel)
+local listScroll = CreateFrame("ScrollFrame", "TemucraftInterfaceOptionsScroll", panel, "UIPanelScrollFrameTemplate");
+listScroll:SetPoint("TOPLEFT", subtitle, "BOTTOMLEFT", -2, -8);
+listScroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -30, 8);
+local list = CreateFrame("Frame", "TemucraftInterfaceOptionsList", listScroll);
+list:SetWidth(560); list:SetHeight(#CHECKS * 28 + 80);
+listScroll:SetScrollChild(list);
+TemucraftInterfaceOptions_List = list;
 local checks = {};
 for i, c in ipairs(CHECKS) do
-	local check = CreateFrame("CheckButton", "TemucraftInterfaceOptionsCheck"..i, panel, "InterfaceOptionsCheckButtonTemplate");
-	check:SetPoint("TOPLEFT", subtitle, "BOTTOMLEFT", -2, -12 - (i - 1) * 28);
+	local check = CreateFrame("CheckButton", "TemucraftInterfaceOptionsCheck"..i, list, "InterfaceOptionsCheckButtonTemplate");
+	check:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -4 - (i - 1) * 28);
 	_G[check:GetName().."Text"]:SetText(c[1]);
 	_G[check:GetName().."Text"]:SetWidth(360); _G[check:GetName().."Text"]:SetJustifyH("LEFT");
 	check:SetScript("OnClick", function(self)
@@ -108,19 +116,30 @@ for i, c in ipairs(CHECKS) do
 	checks[i] = check;
 end
 -- what DragonUI has taken over (its module is on): greyed, with a note; the saved choice is kept for when it's off
-local dragonNote = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall");
+local dragonNote = list:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall");
 dragonNote:SetPoint("TOPLEFT", checks[#checks], "BOTTOMLEFT", 2, -12);
-dragonNote:SetPoint("RIGHT", panel, "RIGHT", -16, 0);
+dragonNote:SetPoint("RIGHT", list, "RIGHT", -8, 0);
 dragonNote:SetJustifyH("LEFT");
 dragonNote:Hide();
+-- the list as wide as the page's scroll area, and as tall as its boxes and the note
+local function SizeList()
+	local w = listScroll:GetWidth();
+	if ( w and w > 100 ) then list:SetWidth(w); end
+	local noteH = dragonNote:IsShown() and ((dragonNote:GetHeight() or 0) + 12) or 0;
+	list:SetHeight(4 + #CHECKS * 28 + noteH + 16);
+	if ( listScroll.UpdateScrollChildRect ) then listScroll:UpdateScrollChildRect(); end
+end
+TemucraftInterfaceOptions_SizeList = SizeList;
+panel:SetScript("OnSizeChanged", SizeList);
 panel:SetScript("OnShow", function()
+	local textW = math.max(200, math.min(560, (listScroll:GetWidth() or 590) - 40));
 	for i, c in ipairs(CHECKS) do
 		local check, text = checks[i], _G[checks[i]:GetName().."Text"];
 		check:SetChecked(c[2]());
 		local note = c[4] and TemucraftDragonUI_Note and TemucraftDragonUI_Note(c[4]);
 		if ( note ) then
 			check:Disable();
-			text:SetWidth(560);
+			text:SetWidth(textW);
 			text:SetText(c[1].."  |cff888888- "..note.." is used (/dui to turn it off, then /reload)|r");
 			text:SetTextColor(0.5, 0.5, 0.5);
 		else
@@ -139,6 +158,7 @@ panel:SetScript("OnShow", function()
 	else
 		dragonNote:Hide();
 	end
+	SizeList();
 end);
 -- the boxes apply at once: OK / Cancel / Defaults have nothing to do
 panel.okay = function() end;

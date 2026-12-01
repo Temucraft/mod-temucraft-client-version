@@ -1,11 +1,12 @@
--- Temucraft spellbook (the Spellbook tab of TemucraftPlayerSpells.lua): a retail-style book with four tabs, the class,
--- Racials (only when you have any), General and Skills, a search box, entries in a 3-column grid (icon, name, grey subtitle) under section headings, and
+-- Temucraft spellbook (the Spellbook tab of TemucraftPlayerSpells.lua): a retail-style book with four tabs, General,
+-- the class, Racials (only when you have any) and Skills, a search box, entries in a 3-column grid (icon, name, grey subtitle) under section headings, and
 -- page arrows; the expand button at the top right shows two pages side by side.
 --   Class:   a section named after the class (class spell tabs that aren't talent trees, when the server has any),
 --            then one section per talent tree, in talent order.
 --   Racials: the spells whose rank text starts with "Racial" ("Racial", "Racial Passive", the PTR's
---            "Racial - <Category> (<Sub-group>)") or that the server flags as racial, by category (Combat, Stats,
---            Resistance, Weapon Skill, Profession, Utility, any other, then the old-style "Racial" ones); a passive shows
+--            "Racial - <Category> (<Sub-group>)") or that the server flags as racial, by the race tooltip's categories
+--            ("Combat (Offense)", "Weapon Skill (Melee)" ...: the rank text, else TEMUCRAFT_RACIAL_CATEGORIES), in its
+--            order (Combat, Stats, Resistance, Weapon Skill, Profession, Utility, any other, then unknown ones); a passive shows
 --            its effect (the first sentence of its description) under its name. Follows race changes (Heritage).
 --   General: General, Professions, Guild Perks, then any other spell tab (Temucraft spells).
 --   Skills:  the character's skill lines (GetSkillLineInfo: weapons, defense, armour, languages, class skills,
@@ -45,6 +46,31 @@ function L.RacialCategory(sub)
 	return category, group;
 end
 
+-- The section of a racial: the race tooltip's category, whole ("Combat (Offense)", "Weapon Skill (Melee)"): from the
+-- rank text "Racial - Combat (Offense)", else (stock racials whose rank is plain "Racial") TEMUCRAFT_RACIAL_CATEGORIES
+-- by spell id or name (TemucraftRacialCategories.lua, made with the race tooltip's data); nil when unknown
+function L.RacialSection(e)
+	local whole = string.match(e.sub or "", "^Racial%s*%-%s*(.-)%s*$");
+	if ( whole and whole ~= "" ) then return whole; end
+	local known = TEMUCRAFT_RACIAL_CATEGORIES;
+	if ( type(known) == "table" ) then
+		return (e.id and known.byId and known.byId[e.id]) or (e.name and known.byName and known.byName[e.name]) or nil;
+	end
+	return nil;
+end
+
+-- sections in the race tooltip's order: by group (L.RACIAL_ORDER), then by name ("Combat (Defense)", "Combat (Healing)")
+function L.RacialSectionLess(a, b)
+	local function group(t)
+		local g = string.match(t, "^(.-)%s*%(") or t;
+		for i, name in ipairs(L.RACIAL_ORDER) do if ( name == g ) then return i; end end
+		return #L.RACIAL_ORDER + 1;
+	end
+	local ga, gb = group(a), group(b);
+	if ( ga ~= gb ) then return ga < gb; end
+	return a < b;
+end
+
 function L.Has(f, bit) return f ~= nil and (f % (bit * 2)) >= bit; end
 
 local function lower(s) return string.lower(s or ""); end
@@ -75,9 +101,8 @@ function L.Classify(e, trees, className)
 		return "general", "Guild Perks", subtitle ~= "" and subtitle or "Guild Perk";
 	end
 	if ( L.IsRacial(e) ) then
-		local category, group = L.RacialCategory(sub);
-		local text = e.passive and e.effect or group or (e.passive and "Racial Passive" or "Racial");
-		return "racial", category or L.RACIAL, text;
+		local text = e.passive and e.effect or (e.passive and "Racial Passive" or "Racial");
+		return "racial", L.RacialSection(e) or L.RACIAL, text;
 	end
 	if ( subtitle == "" and e.passive ) then subtitle = "Passive"; end
 	if ( L.Has(e.flags, L.F_PROFESSION) ) then return "general", "Professions", subtitle; end
@@ -237,11 +262,10 @@ function L.Group(list, treeOrder, className)
 	if ( className ) then take("class", className); end
 	for _, t in ipairs(treeOrder) do take("class", t); end
 	for _, t in ipairs(L.GENERAL_ORDER) do take("general", t); end
-	for _, t in ipairs(L.RACIAL_ORDER) do take("racial", t); end
 	for _, book in ipairs({ "class", "racial", "general" }) do
 		local rest = {};
 		for title in pairs(index[book]) do if ( not (book == "racial" and title == L.RACIAL) ) then table.insert(rest, title); end end
-		table.sort(rest);
+		table.sort(rest, book == "racial" and L.RacialSectionLess or nil);
 		for _, title in ipairs(rest) do take(book, title); end
 	end
 	take("racial", L.RACIAL);
@@ -362,7 +386,8 @@ local function BookTab(i, key)
 	bookTabs[i] = tab;
 	return tab;
 end
-BookTab(1, "class"); BookTab(2, "racial"); BookTab(3, "general"); BookTab(4, "skills");
+-- General | <Class> | Racials | Skills (Racials after the class, as on retail's General / class / ... order)
+BookTab(1, "general"); BookTab(2, "class"); BookTab(3, "racial"); BookTab(4, "skills");
 
 -- Pet, Collections (and the Train button, below) sit in the middle of the bottom bar: the top row is the book tabs,
 -- the ranks box and the search
@@ -912,9 +937,9 @@ local function Render()
 	if ( page < spreads ) then nextb:Enable(); else nextb:Disable(); end
 end
 local function UpdateTabs()
-	bookTabs[1]:SetText((UnitClass("player")));
-	bookTabs[2]:SetText("Racials");
-	bookTabs[3]:SetText(GENERAL or "General");
+	bookTabs[1]:SetText(GENERAL or "General");
+	bookTabs[2]:SetText((UnitClass("player")));
+	bookTabs[3]:SetText("Racials");
 	bookTabs[4]:SetText(SKILLS or "Skills");
 	-- Racials only when there are any (read again here: a race change through Heritage changes them)
 	local hasRacials = #(Read().racial or {}) > 0;

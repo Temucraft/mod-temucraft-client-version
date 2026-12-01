@@ -190,6 +190,33 @@ do
 	check("starting zone: Stay in ... first", L.CardTitle(L.zones[1]) == "Stay in Valley of Trials" and L.zones[2].name == "Deathknell");
 end
 
+-- 11. PTR feedback 2026-11-27
+do
+	local e0 = #env.__errors;
+	-- Options > AddOns > Temucraft: the boxes and the DragonUI note are in a scroll frame, so none falls below the page
+	local list, scroll = env.TemucraftInterfaceOptionsList, env.TemucraftInterfaceOptionsScroll;
+	local inList = list ~= nil and scroll ~= nil and scroll:GetScrollChild() == list;
+	for i = 1, 17 do
+		local c = env["TemucraftInterfaceOptionsCheck"..i];
+		if ( not c or c:GetParent() ~= list ) then inList = false; end
+	end
+	env.TemucraftInterfaceOptionsPanel:Show(); M.tick(env, 1);
+	check("options: the Temucraft page's boxes scroll (Classic PvP window, guild chat, SpellID inside the list)", inList and list:GetHeight() >= 17 * 28);
+	env.TemucraftInterfaceOptionsPanel:Hide();
+	-- Collections: the page draws again right after the window opens (it drew nothing until a tab switch)
+	local redraws = 0;
+	local p = env.TemucraftCollectionsMOUNT;
+	local old = p and p.Redraw;
+	if ( p ) then p.Redraw = function() redraws = redraws + 1; end end
+	env.TemucraftCollections_Toggle(1); M.tick(env, 5, 0.1);
+	check("collections: draws again after the first open, without a tab switch", redraws >= 1, redraws);
+	if ( p ) then p.Redraw = old; end
+	env.TemucraftCollections_Toggle(1);
+	-- Professions: DragonUI's Professions module doesn't send the Temucraft window away
+	check("professions: DragonUI doesn't take the Professions window", env.TemucraftDragonUILogic.TAKEOVER.tradeskill == nil);
+	check("PTR feedback fixes: no errors", noErrors(env, e0));
+end
+
 ---------------------------------------------------------------------------------------------------------------------
 -- GlueXML
 ---------------------------------------------------------------------------------------------------------------------

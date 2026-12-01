@@ -40,6 +40,9 @@ t, d = L.Progress(tree, 4242, count);
 check("progress of an unknown category", t == 0 and d == 0);
 local sc = L.SummaryCategories(tree);
 check("summary bars: the top categories but Feats of Strength", #sc == 4 and sc[1].id == 92 and sc[4].id == 999);
+check("category rows: name and +/- above the bar, nothing on top of anything", L.CatRowFits() and not L.CatRowFits({ step = 30, height = 28, nameX = 18, nameY = -4,
+	expandX = 4, expandY = -4, expandSize = 12, barLeft = 20, barRight = -46, barBottom = 5, barHeight = 7, border = 3, font = 14 }));
+check("recent rows: the date has its own column left of the points shield", L.RecentFits() and L.RECENT.textRight >= L.RECENT.shieldRight + L.RECENT.shieldW + L.RECENT.gap + L.RECENT.dateW);
 check("bar text", L.BarText(3, 10) == "3/10" and string.find(L.BarText(3, 10, 7), "7", 1, true) ~= nil and L.BarText(nil, nil) == "0/0");
 
 -- filter and search

@@ -1243,6 +1243,8 @@ opener:SetScript("OnLeave", function(self)
 	if ( self.row ) then self.row.band:SetTexture(1, 1, 1, self.row.bandAlpha or 0); end
 end);
 opener:SetScript("OnEnter", function(self) if ( self.row and self.row.ShowTip ) then self.row:ShowTip(self); end end);
+-- the row's "Click to open it" tooltip goes as soon as it is clicked: it covered the recipe list of the window it opens
+opener:SetScript("PostClick", function() GameTooltip:Hide(); end);
 do
 	local e = CreateFrame("Frame");
 	e:RegisterEvent("PLAYER_REGEN_DISABLED");
@@ -1361,6 +1363,7 @@ local function ProfRow(small)
 	row:SetScript("OnClick", function(self)
 		local p = self.prof;
 		if ( not p ) then return; end
+		GameTooltip:Hide();
 		if ( TemucraftProfessions_ShowSkill and TemucraftProfessions_ShowSkill(p.id) ) then return; end
 		if ( TemucraftProfessions_Toggle ) then TemucraftProfessions_Toggle(); end
 	end);

@@ -79,8 +79,8 @@ check("quantity steps and limits", L.Quantity(1, -1) == 1 and L.Quantity(1, 1) =
 check("skill text", L.SkillText(175, 225) == "175 / 225" and L.SkillText(300, 300, 15) == "300 / 300 (+15)");
 
 -- DragonUI's Professions module wins
-check("DragonUI's professions module takes ours", D.Resolve(true, function(m) return m == "professions"; end).tradeskill == true);
-check("its note", D.Note("tradeskill", { tradeskill = true }) == "DragonUI's Professions");
+check("DragonUI's professions module no longer sends ours away (the tab opens the Temucraft window)", D.Resolve(true, function(m) return m == "professions"; end).tradeskill == nil and D.TAKEOVER.tradeskill == nil);
+check("so no DragonUI note for it", D.Note("tradeskill", { tradeskill = true }) == nil);
 check("without it ours stays", D.Resolve(true, function(m) return m == "spellbook"; end).tradeskill == nil);
 
 print(failed == 0 and "all passed" or (failed.." failed"));

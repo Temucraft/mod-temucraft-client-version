@@ -255,6 +255,7 @@ local tl2 = S.TooltipLines(druid, "Temucraft", nil, "hint");
 check("tooltip without it", #tl2 == 6 and tl2[3] == "|cffff7d0aDruid|r" and string.find(tl2[6], "hint"));
 check("summary lookup and mail", S.Summary({ R = { A = { mail = { "Thrall", "Jaina" } } } }, "R", "A") and S.Summary({}, "R", "A") == nil and S.Summary(nil, "R", "A") == nil
 	and S.MailText({ mail = { "Thrall", "Jaina" } }) == "Unread mail from:\nThrall, Jaina" and S.MailText({ mail = true }) == "Unread mail" and S.MailText({ mail = {} }) == nil);
+check("the mail tooltip opens left of the envelope, off the name", S.MAIL_TIP_ANCHOR[1] == "RIGHT" and S.MAIL_TIP_ANCHOR[2] == "LEFT" and S.MAIL_TIP_ANCHOR[3] < 0);
 
 ---------------------------------------------------------------------------------------------------------------------
 -- 2. stub load
@@ -533,6 +534,19 @@ for n = 1, 30 do
 	local facing = C.PortraitFacing(files[n], b.gender or "MALE");
 	local final = b.mirrored and ((facing == "left") and "right" or "left") or facing;
 	if ( final ~= (horde[files[n]] and "left" or "right") ) then faceOk = false; print("  facing", n, files[n], facing, b.mirrored); end
+end
+-- the detailed view never stays up under the short view's hint: OnUpdate follows the view on screen, even when the
+-- button's own copy was lost (a refresh of the buttons)
+do
+	local b = _G["TemucraftCreateRace1"];
+	IsShiftKeyDown = function() return 1; end
+	b.scripts.OnEnter(b);
+	b.tipAlt = nil;
+	IsShiftKeyDown = function() return nil; end
+	b.scripts.OnUpdate(b);
+	local l = shownLines(TemucraftCharCreate_Tooltip());
+	check("race tooltip: Shift released goes back to the short view (no detail left under 'Hold Shift')", l[#l].text == C.DETAIL_HINT and not find(l, "Racial - "));
+	b.scripts.OnLeave(b);
 end
 IsShiftKeyDown = function() return nil; end
 GetFlavorText = oldFlavor;
@@ -851,6 +865,21 @@ lines = C.RaceTooltipLines("Orc", "Horde", { hardiness }, "Lore.", true);
 check("race tooltip lines detailed: category, meta, description, lore, hint", lines[3].text == "Hardiness" and not lines[3].tag
 	and lines[4].text == "Racial - Combat (Defense)" and lines[5].text == "Passive" and lines[6].text == "Duration of Stun effects reduced by 20%."
 	and lines[7].text == "Lore." and lines[7].color == "white" and lines[7].gap and lines[8].text == C.SHORT_HINT);
+-- a long detailed view (Earthen) fits: the lore can go on in the next column, and the tooltip slides on screen
+do
+	local longLore = string.rep("Earthen lore words that go on and on. ", 120);
+	local many = {};
+	for i = 1, 6 do many[i] = { name = "R"..i, icon = "X", cat = "Combat (Offense)", text = "t", detail = string.rep("Long description. ", 12), meta = "Passive" }; end
+	local dl = C.RaceTooltipLines("Earthen", "Alliance", many, longLore, true);
+	local steps = {};
+	for i, l in ipairs(dl) do steps[i] = (i == 1) and 18 or (l.icon and 16) or (l.small and 13 or 14); end
+	local col, ys, n = C.TipLayout(dl, steps, 744);
+	local lowest = 0;
+	for i = 1, #dl do lowest = math.min(lowest, ys[i] - steps[i]); end
+	check("race tooltip: a long lore breaks into columns and stays inside 744 px", n >= 2 and -lowest + 8 <= 744 and col[#dl] == n and dl[#dl].hint);
+	check("race tooltip: kept on the screen beside its owner", C.TipOffsetX("right", nil, 200, 300, 1024) == 10 and C.TipOffsetX("right", nil, 600, 600, 1024) == 1024 - 8 - 600 - 600
+		and C.TipOffsetX("left", 900, nil, 300) == -10 and C.TipOffsetX("left", 400, nil, 600) == 8 + 600 - 400);
+end
 check("portraits: mirrored only when looking away from the middle", not C.PortraitMirrored("Alliance", "right") and C.PortraitMirrored("Horde", "right")
 	and C.PortraitMirrored("Alliance", "left") and not C.PortraitMirrored("Horde", "left") and C.PortraitMirrored("Horde", nil));
 local mc = C.MirrorCoords({ 0.1, 0.2, 0.3, 0.4 }, true);

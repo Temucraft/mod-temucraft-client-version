@@ -682,8 +682,14 @@ hidden holder and ours sit on top. The "Classic" choice here is `TEMUCRAFT_LOGIN
   brings back the old icons (RyansRacesRound) for the races that have one there. The **race tooltip**: name (gold),
   faction, then the race's racial abilities, each with its icon, name and one line (`TemucraftRacialsData.lua`, made by
   `gen_racials.py` from the PTR's Spell.dbc / SkillLineAbility.dbc with the Temucraft racials: the racial skill lines'
-  spells the line teaches, the racial heal, Running Wild; $s1 / $o1 / $d ... resolved), and "Hold Alt to see the
-  lore" in grey; with Alt held the lore and "Release Alt to see racials". Step 2 Customize:
+  spells the line teaches, the racial heal, Running Wild; $s1 / $o1 / $d ... resolved), and "Hold Shift to see more
+  detail information" in grey; with Shift held the detailed view and the lore. A long detailed view (Earthen) goes on
+  in the next column (the lore can break between its lines) and the tooltip slides toward the middle so it stays on
+  the screen; the view on screen follows Shift every frame (it could stay on the detailed view under the short view's
+  hint). `gen_racials.py` also writes `Interface\FrameXML\Temucraft\TemucraftRacialCategories.lua`
+  (`TEMUCRAFT_RACIAL_CATEGORIES.byId / .byName`, `--frame-only` rebuilds just that file): the same categories for the
+  game's spellbooks (DragonUI's Racials tab and ours group racials by "Combat (Offense)", "Weapon Skill (Melee)" ...,
+  also stock racials whose rank text is still plain "Racial"). Step 2 Customize:
   the name box in the middle of the screen (the typed name centred, white, the screen's edit box font) with the
   random-name dice on its left and a name check on its right (green tick / red cross; its tooltip right of the
   mark); option rows with the name left and "3 / 9" right in each bar, both centred on the bar's visible art (its rows

@@ -17,7 +17,8 @@
 -- shows read-only. The stock tradeskill API does the work (GetTradeSkillInfo, SelectTradeSkill, DoTradeSkill ...);
 -- in 3.3.5 enchanting is a tradeskill too (CraftFrame is gone), and Blizzard's frame still loads: UIParent calls
 -- TradeSkillFrame_Show / _Hide, which open this window instead. "Classic professions window" (/tui) keeps the stock
--- one, and DragonUI's Professions module wins while it is on (TemucraftDragonUI.lua, "tradeskill").
+-- one. DragonUI's Professions module doesn't send ours away any more (it only dresses the stock frame, which this one
+-- replaces): opening a profession from the character window's Professions tab opens this window.
 --   /professions (/tprof)   opens or closes it (the Overview when no profession is open)
 
 ----------------------------------------------------------------------------------------------------------------------

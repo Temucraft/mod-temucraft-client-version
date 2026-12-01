@@ -443,6 +443,8 @@ function Logic.RaceTooltipLines(name, faction, racials, lore, detail, err, width
 			local first = #out + 1;
 			wrap(lore, "white");
 			if ( out[first] ) then out[first].gap = true; end
+			-- a long lore may go on in the next column (brk: a column can break before this line, without a gap)
+			for i = first + 1, #out do out[i].brk = true; end
 		end
 	end
 	if ( hasRacials ) then
@@ -457,6 +459,45 @@ function Logic.DetailHeld()
 	if ( leftAltHeld ) then return true; end
 	if ( IsLeftAltKeyDown ) then return IsLeftAltKeyDown() and true or false; end
 	return (IsAltKeyDown and IsAltKeyDown()) and true or false;
+end
+-- Where the tooltip goes left or right of its owner, kept on the screen: x offset of its near edge from the owner's
+-- edge (side "right": from the owner's right edge; "left": from the owner's left edge, negative = left of it).
+-- A tooltip wider than the room beside the owner slides over toward the middle instead of running off the screen.
+function Logic.TipOffsetX(side, ownerLeft, ownerRight, width, screenW, margin)
+	margin = margin or 8;
+	if ( side == "left" ) then
+		local x = -10;
+		if ( ownerLeft and ownerLeft + x - width < margin ) then x = margin + width - ownerLeft; end
+		return x;
+	end
+	local x = 10;
+	if ( ownerRight and screenW and ownerRight + x + width > screenW - margin ) then x = screenW - margin - width - ownerRight; end
+	return x;
+end
+-- The column layout of tooltip lines: line i starts a new column when its block (a line with gap or brk and the
+-- lines up to the next one) doesn't fit under the last one in maxH. Returns { [i] = column }, and the y of each line.
+-- steps[i] = the height of line i. Gap lines get 4 px more space above them.
+function Logic.TipLayout(lines, steps, maxH)
+	local blocks, col, ys = {}, {}, {};
+	local function starts(i) return i > 1 and lines[i] and (lines[i].gap or lines[i].brk); end
+	for i = #lines, 1, -1 do
+		blocks[i] = ((blocks[i + 1] and not starts(i + 1)) and blocks[i + 1] or 0) + steps[i] + ((lines[i].gap and i > 1) and 4 or 0);
+	end
+	local c, colTop, y = 1, nil, -10;
+	for i, line in ipairs(lines) do
+		if ( starts(i) ) then
+			if ( not colTop ) then colTop = y; end
+			-- a new column when this block (and room for the hint under it) doesn't fit under the last one; never for
+			-- the first block of a column, and the hint itself stays at the bottom of the last column
+			if ( y < colTop and not line.hint and -(y - blocks[i]) + 8 + 17 > maxH ) then
+				c, y = c + 1, colTop;
+			end
+			if ( line.gap ) then y = y - 4; end
+		end
+		col[i], ys[i] = c, y;
+		y = y - steps[i];
+	end
+	return col, ys, c;
 end
 function Logic.SetLeftAlt(down) leftAltHeld = down and true or false; end
 function Logic.AltHeld() return leftAltHeld or (IsAltKeyDown and IsAltKeyDown()) and true or false; end
@@ -579,15 +620,12 @@ local function Tooltip(owner, title, side, body, err, prebuilt)
 		tip.lines, tip.icons, tip.tags = {}, {}, {};
 	end
 	local lines = prebuilt or Logic.TooltipLines(title, body, err);
-	-- each block's height (a block = a line with gap and the lines up to the next one), for the column breaks
-	local steps, blocks = {}, {};
+	tip.detail = nil;   -- set again by the race buttons for their own view
+	local steps = {};
 	for i, line in ipairs(lines) do steps[i] = LineStep(i, line); end
-	local start;
-	for i = #lines, 1, -1 do
-		blocks[i] = (blocks[i + 1] and not (lines[i + 1] and lines[i + 1].gap) and blocks[i + 1] or 0) + steps[i] + ((lines[i].gap and i > 1) and 4 or 0);
-	end
-	local maxH = TipMaxHeight();
-	local colX, colW, colTop, y, lowest, icons, tags = 11, 49, nil, -10, -10, 0, 0;
+	local colOf, ys, columns = Logic.TipLayout(lines, steps, TipMaxHeight());
+	-- pass 1: the text of each line, and each column's width
+	local colW, lowest, icons, tags = {}, -10, 0, 0;
 	for i, line in ipairs(lines) do
 		local fs = tip.lines[i];
 		if ( not fs ) then
@@ -595,21 +633,9 @@ local function Tooltip(owner, title, side, body, err, prebuilt)
 			fs:SetJustifyH("LEFT");
 			tip.lines[i] = fs;
 		end
-		if ( line.gap and i > 1 ) then
-			if ( not colTop ) then colTop = y; end
-			-- a new column when this block (and room for the hint under it) doesn't fit under the last one; never for
-			-- the first block of a column, and the hint itself stays at the bottom of the last column
-			if ( y < colTop and not line.hint and -(y - blocks[i]) + 8 + 17 > maxH ) then
-				colX, colW, y = colX + colW + 18, 49, colTop;
-			end
-			y = y - 4;
-		end
 		local indent = (line.icon or line.indent) and 22 or 0;
-		local x = colX + indent;
 		fs:SetFontObject((i == 1 and line.color == "gold") and GlueFontNormal
 			or ((line.color == "name" or line.color == "faction") and GlueFontNormalSmall) or GlueFontHighlightSmall);
-		fs:ClearAllPoints();
-		fs:SetPoint("TOPLEFT", tip, "TOPLEFT", x, y);
 		fs:SetText(line.text);
 		local c = TIP_COLORS[line.color == "faction" and (line.faction or "") or line.color] or TIP_COLORS.white;
 		fs:SetTextColor(c[1], c[2], c[3]);
@@ -630,6 +656,16 @@ local function Tooltip(owner, title, side, body, err, prebuilt)
 			t:Show();
 			lineW = lineW + 6 + (t:GetStringWidth() or 0);
 		end
+		colW[colOf[i]] = math.max(colW[colOf[i]] or 49, lineW);
+		lowest = math.min(lowest, ys[i] - steps[i]);
+	end
+	-- pass 2: where each line goes (columns side by side, 18 px apart)
+	local colX = { 11 };
+	for c = 2, columns do colX[c] = colX[c - 1] + colW[c - 1] + 18; end
+	for i, line in ipairs(lines) do
+		local fs, x = tip.lines[i], colX[colOf[i]];
+		fs:ClearAllPoints();
+		fs:SetPoint("TOPLEFT", tip, "TOPLEFT", x + ((line.icon or line.indent) and 22 or 0), ys[i]);
 		if ( line.icon ) then
 			icons = icons + 1;
 			local t = tip.icons[icons];
@@ -641,20 +677,18 @@ local function Tooltip(owner, title, side, body, err, prebuilt)
 			t:SetTexture(line.icon);
 			t:SetTexCoord(0.07, 0.93, 0.07, 0.93);
 			t:ClearAllPoints();
-			t:SetPoint("TOPLEFT", tip, "TOPLEFT", colX, y + 2);
+			t:SetPoint("TOPLEFT", tip, "TOPLEFT", x, ys[i] + 2);
 			t:Show();
 		end
-		colW = math.max(colW, lineW);
-		y = y - steps[i];
-		lowest = math.min(lowest, y);
 	end
+	local colXLast, colWLast = colX[columns], colW[columns] or 49;
 	for i = #lines + 1, #tip.lines do tip.lines[i]:Hide(); end
 	for i = icons + 1, #tip.icons do tip.icons[i]:Hide(); end
 	for i = tags + 1, #tip.tags do tip.tags[i]:Hide(); end
-	local width, height = colX + colW + 13, -lowest + 8;
+	local width, height = colXLast + colWLast + 13, -lowest + 8;
 	tip:SetWidth(width);
 	tip:SetHeight(height);
-	tip.columns = (colX > 11) and 2 or 1;
+	tip.columns = columns;
 	tip:ClearAllPoints();
 	-- beside the owner, moved up when it would run off the bottom of the screen (SetClampedToScreen does it too,
 	-- where the glue has it)
@@ -665,11 +699,14 @@ local function Tooltip(owner, title, side, body, err, prebuilt)
 	elseif ( side == "bottom" ) then
 		tip:SetPoint("TOP", owner, "BOTTOM", 0, -8);
 	elseif ( side == "left" ) then
-		tip:SetPoint("TOPRIGHT", owner, "TOPLEFT", -10, 4 + lift);
+		-- kept on the screen: a wide tooltip (two columns) slides toward the middle instead of off the edge
+		tip:SetPoint("TOPRIGHT", owner, "TOPLEFT", Logic.TipOffsetX("left", owner.GetLeft and owner:GetLeft(), nil, width), 4 + lift);
 	elseif ( side == "rightmiddle" ) then
 		tip:SetPoint("LEFT", owner, "RIGHT", 10, 0);
 	else
-		tip:SetPoint("TOPLEFT", owner, "TOPRIGHT", 10, 4 + lift);
+		local screenW = (CharacterCreate.GetWidth and CharacterCreate:GetWidth()) or 1024;
+		if ( not screenW or screenW < 300 ) then screenW = 1024; end
+		tip:SetPoint("TOPLEFT", owner, "TOPRIGHT", Logic.TipOffsetX("right", nil, owner.GetRight and owner:GetRight(), width, screenW), 4 + lift);
 	end
 	tip:Show();
 	tip.owner = owner;
@@ -796,6 +833,9 @@ local function MakeIconButton(name, parent, size, shape)
 		if ( self.tooltipLines ) then
 			self.tipAlt = Logic.DetailHeld();
 			Tooltip(self, nil, self.tooltipSide, nil, nil, self.tooltipLines(self.tipAlt));
+			if ( tip ) then tip.detail = self.tipAlt; end   -- the view on screen (OnUpdate follows Shift from this)
+			-- the stock race tooltips never show on top of ours
+			if ( CharacterCreateTooltip and CharacterCreateTooltip ~= tip ) then CharacterCreateTooltip:Hide(); end
 		else
 			Tooltip(self, self.tooltip, self.tooltipSide, self.tooltipBody, self.tooltipError);
 		end
@@ -803,11 +843,14 @@ local function MakeIconButton(name, parent, size, shape)
 	b:SetScript("OnLeave", function(self) self.tipAlt = nil; HideTooltip(); end);
 	-- the race tooltip swaps the short / detailed view while Shift (or Left Alt) is held
 	b:SetScript("OnUpdate", function(self)
-		if ( self.tipAlt ~= nil and self.tooltipLines and tip and tip:IsShown() and tip.owner == self ) then
+		-- compared with the view really on screen (tip.detail), not a copy on the button: a refresh of the buttons
+		-- or a missed Shift change could leave the detailed view up with the short view's hint
+		if ( self.tooltipLines and tip and tip:IsShown() and tip.owner == self ) then
 			local alt = Logic.DetailHeld();
-			if ( alt ~= self.tipAlt ) then
+			if ( alt ~= tip.detail ) then
 				self.tipAlt = alt;
 				Tooltip(self, nil, self.tooltipSide, nil, nil, self.tooltipLines(alt));
+				tip.detail = alt;
 			end
 		end
 	end);
