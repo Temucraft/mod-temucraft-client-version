@@ -750,6 +750,32 @@ hidden holder and ours sit on top. The "Classic" choice here is `TEMUCRAFT_LOGIN
   Wow.exe wrote past it ("Not enough memory" crash picking Zandalari). They are wrapped to run from a Lua function
   with a big register frame. Wow-races-30.exe fixes it in the exe; the wrapper is harmless there.
 
+## World map Debug
+
+`TemucraftMapDebug.lua` puts a **Debug** checkbox at the top right of the world map (stock map, Leatrix Maps and Questie
+alike). Ticked, a small panel on the map shows:
+
+- the map id and name (Map.dbc), the WorldMapArea row and file name, the dungeon floor;
+- the zone id and name of the map on show and its level range (the Adventure Guide's zone list);
+- the cursor's map coordinates with three decimals and its world X / Y in yards (worked out from the WorldMapArea.dbc
+  or DungeonMap.dbc bounds); on a continent also the zone under the cursor and the coordinates in that zone;
+- the player's zone and subzone with their AreaTable ids, the player's coordinates and world X / Y on this map;
+- the instance (name, type, difficulty, size, map id, levels). Phase: the 3.3.5 client has no way to show it (GMs: `.gps`).
+
+While it is ticked, right-click with one modifier on the map:
+
+- **Shift+right-click**: copy. 3.3.5 has no clipboard, so a small box opens with the text selected for Ctrl+C:
+  `Elwynn Forest 42.12, 65.33`, `.go zonexy 42.12 65.33 12` and `World X ... Y ... map 0`.
+- **Alt+right-click**: a waypoint (a star pin on the world map and the minimap, on the edge when it is far away;
+  click the map pin to remove it; it goes when you get there).
+- **Ctrl+right-click**: teleport there with `.go zonexy x y zoneId`, sent as a chat line. GM only: the server refuses
+  it for players (the client cannot tell whether you are a GM, so the legend says "GM only").
+
+A right-click without a modifier still zooms out, and with Debug unticked every click is the map's own. The checkbox is
+kept per account (TemucraftStore, `ui.mapdebug`). The data (`TemucraftMapDebugData.lua`: WorldMapArea, DungeonMap,
+AreaTable and Map names) is made by `client/gen_map_debug_data.py` from the release DBCs (patch-T, patch-X): run it
+again when one of them changes.
+
 ## Slash commands and key bindings
 
 | Command / key | Opens |
@@ -777,7 +803,7 @@ hidden holder and ours sit on top. The "Classic" choice here is `TEMUCRAFT_LOGIN
 Stub tests (no client; run from the module folder with Lua 5.1) for the grouping, search, paging, collection and
 loadout logic, the player UI, the login screens and the protocols: `lua5.1 client/tests/spellbook_test.lua`,
 `collections_test.lua`, `interface_test.lua`, `taxi_test.lua`, `issues_test.lua`, `guild_test.lua`,
-`reputation_test.lua`, `glue_test.lua`, `gen_racials_test.py` (python3: the racial tooltip token resolver), `glueoptions_test.lua` (the login screens' Options window), `loadouts_test.lua` (the server loadouts protocol), `dragonui_test.lua` (the DragonUI step-aside switch), `professions_test.lua` (the Professions window's list, filters, favourites, stats and recipe helpers), `achievements_test.lua` (the Achievements window's category tree, progress, filter and search, tracking cap, series and criteria helpers), `groupfinder_test.lua` (the Group Finder and PvP window: key binding and Classic routing, toggles, roles, the Find Group and List buttons, random dungeon choice, list search, queue status, the Raid Browser filter, the Adventure Guide link, battleground order, queues, arena points and /pvp), `adventureguide_test.lua` (the Adventure Guide data's shape and the hand-checked sample instances, tabs, expansion filter, search, level suggestions, loot, the TAG asks and the journal merge), `tutorial_test.lua` (the new-player tutorial's start rules and step machine, fed fake events), `firstlogin_test.lua` (the first-login queue: Starting Zone, then Choose your leveling experience, then the tutorial, one at a time; a prompt that doesn't apply lets the next one open) and `options_test.lua` (the Options pages, search, sliders, key names, binding groups, the AddOns list, server answers and the Esc menu rows; all in `client/tests/`). Also check every file with `luac5.1 -p`.
+`reputation_test.lua`, `glue_test.lua`, `gen_racials_test.py` (python3: the racial tooltip token resolver), `glueoptions_test.lua` (the login screens' Options window), `loadouts_test.lua` (the server loadouts protocol), `dragonui_test.lua` (the DragonUI step-aside switch), `professions_test.lua` (the Professions window's list, filters, favourites, stats and recipe helpers), `achievements_test.lua` (the Achievements window's category tree, progress, filter and search, tracking cap, series and criteria helpers), `groupfinder_test.lua` (the Group Finder and PvP window: key binding and Classic routing, toggles, roles, the Find Group and List buttons, random dungeon choice, list search, queue status, the Raid Browser filter, the Adventure Guide link, battleground order, queues, arena points and /pvp), `adventureguide_test.lua` (the Adventure Guide data's shape and the hand-checked sample instances, tabs, expansion filter, search, level suggestions, loot, the TAG asks and the journal merge), `tutorial_test.lua` (the new-player tutorial's start rules and step machine, fed fake events), `mapdebug_test.lua` (the world map Debug panel: map lookup, world coordinates, zone and subzone ids, copy text, click actions, minimap pin; and on the mock the checkbox, panel, clicks and saved tick), `firstlogin_test.lua` (the first-login queue: Starting Zone, then Choose your leveling experience, then the tutorial, one at a time; a prompt that doesn't apply lets the next one open) and `options_test.lua` (the Options pages, search, sliders, key names, binding groups, the AddOns list, server answers and the Esc menu rows; all in `client/tests/`). Also check every file with `luac5.1 -p`.
 
 Whole-patch tests on a WoW API mock (`client/tests/wowmock.lua` and `wowmock_api.lua`: widgets with anchors, scripts,
 events and tooltips, the client's Lua without `os` / `io`; our own `Temucraft*` names and lower-case names are nil
