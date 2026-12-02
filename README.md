@@ -776,6 +776,23 @@ kept per account (TemucraftStore, `ui.mapdebug`). The data (`TemucraftMapDebugDa
 AreaTable and Map names) is made by `client/gen_map_debug_data.py` from the release DBCs (patch-T, patch-X): run it
 again when one of them changes.
 
+## Temucraft Settings window
+
+`TemucraftSettings.lua`: one window for every choice the server lets a player make (rates, prompts, Arachnophobia
+Mode, reagents, automatic learning, open world scaling, personal difficulty, the graveyard button) plus the client's own
+Tutorials switch. The list comes from mod-temucraft-player-settings (addon prefix `TSET`, see its README): categories
+on the left in the Options window's look (plain white page title, soft gold bar behind the selected category), white
+sub-headers and rows on the right (gold label, checkbox, < value > list, slider with a value box, or a button). A
+change is sent at once and a short chat line says what it is now; choices the server doesn't let you change are greyed
+with "The server decides", and each row says where its value comes from (this character, account, server).
+
+- Open it: Esc > Temucraft Settings, Options > Gameplay > Temucraft (a page this file adds), `/tsettings`
+  (`/temucraftsettings`), or `.temucraft settings` (the server sends `OPEN`).
+- Reopens when updated: the window keeps the highest settings version it showed (TemucraftStore, account,
+  `ui.settings.seen`). When the server's list has a higher version, it opens by itself a few seconds after login
+  through the first-login queue (`TemucraftFirstLogin:Add("TemucraftSettings", ...)`, after the starting zone, scaling
+  and tutorial prompts), with the new or changed choices and their categories marked "New".
+
 ## Slash commands and key bindings
 
 | Command / key | Opens |
@@ -794,6 +811,7 @@ again when one of them changes.
 | I, `/groupfinder`, `/lfd`, `/lfg`; `/lfr`, `/raidbrowser` | Group Finder (Dungeon Finder; Raid Finder) |
 | H, `/pvp` (`/pvp flag\|on\|off`: the PvP flag) | Group Finder, Player vs. Player tab |
 | `/ttutorial [reset\|skip\|on\|off]` | the new-player tutorial |
+| `/tsettings` | the Temucraft Settings window (every server choice) |
 | `/issue`, `/bug`; F6 (`/issuekey <key>\|none`) | Issue Reporter; the key is a click binding, F6 by default when free |
 | `/wardrobe`, `/vanity`, `/tokenpreview <link>`, `/heritage`, `/disguise`, `/tankrole` | module windows |
 | `/missions`, `/tmt`, `/companions`, `/tex`, `/wayfinder` | mission table, companions, expeditions |
@@ -803,7 +821,7 @@ again when one of them changes.
 Stub tests (no client; run from the module folder with Lua 5.1) for the grouping, search, paging, collection and
 loadout logic, the player UI, the login screens and the protocols: `lua5.1 client/tests/spellbook_test.lua`,
 `collections_test.lua`, `interface_test.lua`, `taxi_test.lua`, `issues_test.lua`, `guild_test.lua`,
-`reputation_test.lua`, `glue_test.lua`, `gen_racials_test.py` (python3: the racial tooltip token resolver), `glueoptions_test.lua` (the login screens' Options window), `loadouts_test.lua` (the server loadouts protocol), `dragonui_test.lua` (the DragonUI step-aside switch), `professions_test.lua` (the Professions window's list, filters, favourites, stats and recipe helpers), `achievements_test.lua` (the Achievements window's category tree, progress, filter and search, tracking cap, series and criteria helpers), `groupfinder_test.lua` (the Group Finder and PvP window: key binding and Classic routing, toggles, roles, the Find Group and List buttons, random dungeon choice, list search, queue status, the Raid Browser filter, the Adventure Guide link, battleground order, queues, arena points and /pvp), `adventureguide_test.lua` (the Adventure Guide data's shape and the hand-checked sample instances, tabs, expansion filter, search, level suggestions, loot, the TAG asks and the journal merge), `tutorial_test.lua` (the new-player tutorial's start rules and step machine, fed fake events), `mapdebug_test.lua` (the world map Debug panel: map lookup, world coordinates, zone and subzone ids, copy text, click actions, minimap pin; and on the mock the checkbox, panel, clicks and saved tick), `firstlogin_test.lua` (the first-login queue: Starting Zone, then Choose your leveling experience, then the tutorial, one at a time; a prompt that doesn't apply lets the next one open) and `options_test.lua` (the Options pages, search, sliders, key names, binding groups, the AddOns list, server answers and the Esc menu rows; all in `client/tests/`). Also check every file with `luac5.1 -p`.
+`reputation_test.lua`, `glue_test.lua`, `gen_racials_test.py` (python3: the racial tooltip token resolver), `glueoptions_test.lua` (the login screens' Options window), `loadouts_test.lua` (the server loadouts protocol), `dragonui_test.lua` (the DragonUI step-aside switch), `professions_test.lua` (the Professions window's list, filters, favourites, stats and recipe helpers), `achievements_test.lua` (the Achievements window's category tree, progress, filter and search, tracking cap, series and criteria helpers), `groupfinder_test.lua` (the Group Finder and PvP window: key binding and Classic routing, toggles, roles, the Find Group and List buttons, random dungeon choice, list search, queue status, the Raid Browser filter, the Adventure Guide link, battleground order, queues, arena points and /pvp), `adventureguide_test.lua` (the Adventure Guide data's shape and the hand-checked sample instances, tabs, expansion filter, search, level suggestions, loot, the TAG asks and the journal merge), `tutorial_test.lua` (the new-player tutorial's start rules and step machine, fed fake events), `mapdebug_test.lua` (the world map Debug panel: map lookup, world coordinates, zone and subzone ids, copy text, click actions, minimap pin; and on the mock the checkbox, panel, clicks and saved tick), `settings_test.lua` (the Temucraft Settings window: parsing the server's list, pages, "New", values; and on the mock the HELLO, opening by itself after login, a change sent with its chat line, locked rows, OPEN, /tsettings, the Esc menu row and no reopening once seen), `firstlogin_test.lua` (the first-login queue: Starting Zone, then Choose your leveling experience, then the tutorial, one at a time; a prompt that doesn't apply lets the next one open) and `options_test.lua` (the Options pages, search, sliders, key names, binding groups, the AddOns list, server answers and the Esc menu rows; all in `client/tests/`). Also check every file with `luac5.1 -p`.
 
 Whole-patch tests on a WoW API mock (`client/tests/wowmock.lua` and `wowmock_api.lua`: widgets with anchors, scripts,
 events and tooltips, the client's Lua without `os` / `io`; our own `Temucraft*` names and lower-case names are nil

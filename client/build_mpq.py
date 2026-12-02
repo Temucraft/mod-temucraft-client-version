@@ -78,7 +78,10 @@ FRAME_FILES = ["Temucraft\\TemucraftCore.lua",
                "Temucraft\\TemucraftStartingZone.lua",
                # the world map's Debug checkbox (after TemucraftStore.lua, its saved setting; its data made by
                # gen_map_debug_data.py; reads the Adventure Guide data for level ranges)
-               "Temucraft\\TemucraftMapDebugData.lua", "Temucraft\\TemucraftMapDebug.lua"]
+               "Temucraft\\TemucraftMapDebugData.lua", "Temucraft\\TemucraftMapDebug.lua",
+               # the Temucraft Settings window (mod-temucraft-player-settings; after TemucraftStyle.lua, TemucraftStore.lua,
+               # TemucraftFirstLogin.lua, TemucraftTutorial.lua and TemucraftOptions.lua, where it adds Gameplay > Temucraft)
+               "Temucraft\\TemucraftSettings.lua"]
 # pictures (not in FrameXML.toc): Interface\\FrameXML\\<file>
 ART_FILES = ["Temucraft\\TemucraftIssueBug.blp"]
 # pictures for the login screens: Interface\\Glues\\<file>

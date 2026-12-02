@@ -1,4 +1,5 @@
--- Temucraft game menu (Esc), retail look ("Game Menu"): Options (the one Options window, TemucraftOptions.lua), Shop,
+-- Temucraft game menu (Esc), retail look ("Game Menu"): Options (the one Options window, TemucraftOptions.lua),
+-- Temucraft Settings (every server choice in one window, TemucraftSettings.lua), Shop,
 -- then AddOns, What's New, Edit Mode (DragonUI's editor, only while it is there), Support, Macros, the buttons other
 -- addons put on the menu, then Log Out, Exit Game and Return to Game. DragonUI has no buttons of its own here (its
 -- fork reads DragonUI_Host, TemucraftDragonUI.lua): its settings are a page of the Options window (AddOns > DragonUI),
@@ -39,6 +40,7 @@ function L.Rows(optionsOpen, mac, extra)
 		end
 		if ( mac ) then table.insert(rows, { "GameMenuButtonMacOptions", nil, true }); end
 	end
+	table.insert(rows, { "tsettings" });
 	table.insert(rows, { "shop" });
 	-- Edit Mode only while DragonUI has it: no dead ends in the menu
 	local gap = 12;
@@ -149,6 +151,7 @@ Ours("options", "Options", function()
 	HideUIPanel(GameMenuFrame);
 	TemucraftOptions_Open(nil, GameMenuFrame);
 end);
+Ours("tsettings", "Temucraft Settings", function() HideUIPanel(GameMenuFrame); if ( TemucraftSettings_Open ) then TemucraftSettings_Open(); end end);
 Ours("shop", "Shop", function() HideUIPanel(GameMenuFrame); TemucraftShop_Toggle(); end);
 Ours("whatsnew", "What's New", function() HideUIPanel(GameMenuFrame); news:Show(); end);
 -- DragonUI's Addon Manager while that module is on (its fork's addon.ToggleAddonList), else ours
