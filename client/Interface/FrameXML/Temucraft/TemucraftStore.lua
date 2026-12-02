@@ -5,11 +5,15 @@
 --   TemucraftStore_Get(scope, key)            the text, or nil
 --   TemucraftStore_Set(scope, key, text)      saves it ("" or nil deletes); text: no "~", "|" or tabs
 --   TemucraftStore_OnReady(func)              func() once the server's values are in (and at once if they are)
+--   TemucraftStore_HasSaved(scope, except)    the server sent at least one value of that scope at login (a key named
+--                                             in the table except doesn't count); tells an account that played
+--                                             before from a new one
 local PREFIX = "TUS";
 local CHUNK = 200;
 local values = { A = {}, C = {} };
 local incoming = {};
 local ready, waiting, asked = false, {}, false;
+local fromServer = { A = {}, C = {} };   -- the keys the server sent
 
 local function Send(text) SendAddonMessage(PREFIX, text, "WHISPER", UnitName("player")); end
 
@@ -40,6 +44,13 @@ function TemucraftStore_OnReady(func)
 end
 
 function TemucraftStore_IsReady() return ready; end
+
+function TemucraftStore_HasSaved(scope, except)
+	for key in pairs(fromServer[scope] or {}) do
+		if ( not (except and except[key]) ) then return true; end
+	end
+	return false;
+end
 
 local frame = CreateFrame("Frame", "TemucraftStoreFrame");
 frame:RegisterEvent("PLAYER_ENTERING_WORLD");
@@ -73,6 +84,7 @@ frame:SetScript("OnEvent", function(self, event, prefix, message, channel, sende
 		table.insert(incoming[scope.."~"..key], text);
 	elseif ( kind == "E" and incoming[scope.."~"..key] ) then
 		values[scope][key] = table.concat(incoming[scope.."~"..key]);
+		if ( not ready ) then fromServer[scope][key] = true; end
 		incoming[scope.."~"..key] = nil;
 	end
 end);

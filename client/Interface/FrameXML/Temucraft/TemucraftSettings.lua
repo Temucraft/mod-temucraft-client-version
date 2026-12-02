@@ -12,7 +12,10 @@
 -- (.temucraft settings menu is the text window).
 -- New choices: the window remembers the highest settings version it showed (TemucraftStore, account: ui.settings.seen).
 -- When the server's version is higher (a choice was added or changed), the window opens by itself after login, after
--- the other first-login prompts (TemucraftFirstLogin), with those choices marked "New".
+-- the other first-login prompts (TemucraftFirstLogin), with those choices marked "New". That is for the Sandbox
+-- experience (TemucraftExperience.lua); with World of Warcraft (the default) one chat line says new settings are
+-- there instead, once per version (ui.settings.told), and the window opens only when asked for.
+-- At the top of the window: "Experience: World of Warcraft / Sandbox" (switch it here at any time).
 -- Open it: Esc > Temucraft Settings, Options > Gameplay > Temucraft, /tsettings, or .temucraft settings.
 --   TemucraftSettings_Open(category)   TemucraftSettings_Toggle()
 TemucraftSettingsLogic = {};
@@ -21,6 +24,8 @@ local L = TemucraftSettingsLogic;
 L.PREFIX = "TSET";
 L.PROTOCOL = 1;
 L.SEEN_KEY = "ui.settings.seen";
+L.TOLD_KEY = "ui.settings.told";
+L.TELL_LINE = "|cff66ccff[Temucraft]|r New Temucraft settings are available: |cffffffff/tsettings|r";
 L.TYPES = { [0] = "bool", [1] = "enum", [2] = "number", [3] = "action" };
 L.CATEGORIES = {
 	{ key = "gameplay", text = "Gameplay" },
@@ -163,6 +168,16 @@ function L.ShouldOpen(state, seen)
 	return state.loaded and not state.denied and #state.choices > 0 and (state.version or 0) > (seen or 0);
 end
 
+-- what to do after login when the server's list is in: "open" (the window opens by itself), "tell" (one chat line),
+-- or nil. experience: "wow", "sandbox", or nil without TemucraftExperience.lua (then it opens, as before). told: the
+-- highest version the chat line was shown for.
+function L.AutoAction(state, seen, told, experience)
+	if ( not L.ShouldOpen(state, seen) ) then return nil; end
+	if ( experience == nil or experience == "sandbox" ) then return "open"; end
+	if ( (state.version or 0) > (told or 0) ) then return "tell"; end
+	return nil;
+end
+
 function L.Snap(v, min, max, step)
 	v = tonumber(v) or min;
 	if ( step and step > 0 ) then v = min + math.floor((v - min) / step + 0.5) * step; end
@@ -241,7 +256,8 @@ local function MarkSeen()
 end
 
 -- [[ the window ]] --
-local W, H, LIST_W = 840, 580, 210;
+local W, H, LIST_W = 840, 610, 210;
+local TOP = 72;   -- the lists start under the Experience row
 local CONTROL_X, ROW_H, SLIDER_ROW_H = 330, 26, 46;
 local GOLD, GREY = { 1, 0.82, 0 }, { 0.5, 0.5, 0.5 };
 local Refresh;
@@ -269,11 +285,20 @@ local function Solid(parent, layer, r, g, b, a)
 end
 
 local left = CreateFrame("Frame", nil, f);
-left:SetPoint("TOPLEFT", 18, -40); left:SetPoint("BOTTOMLEFT", 18, 46); left:SetWidth(LIST_W);
+left:SetPoint("TOPLEFT", 18, -TOP); left:SetPoint("BOTTOMLEFT", 18, 46); left:SetWidth(LIST_W);
 TemucraftStyle_Inset(left);
 local right = CreateFrame("Frame", nil, f);
 right:SetPoint("TOPLEFT", left, "TOPRIGHT", 10, 0); right:SetPoint("BOTTOMRIGHT", -18, 46);
 TemucraftStyle_Inset(right);
+-- the Experience row at the top (TemucraftExperience.lua): World of Warcraft / Sandbox
+local expBar = CreateFrame("Frame", "TemucraftSettingsExperience", f);
+expBar:SetPoint("TOPLEFT", 18, -36); expBar:SetPoint("TOPRIGHT", -18, -36); expBar:SetHeight(30);
+expBar:EnableMouse(true);
+local expLabel = expBar:CreateFontString(nil, "ARTWORK", "GameFontNormal");
+expLabel:SetPoint("LEFT", 12, 0);
+expLabel:SetText("Experience:");
+local expHint = expBar:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall");
+expHint:SetJustifyH("LEFT");
 local pageTitle = right:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge");
 pageTitle:SetPoint("TOPLEFT", 16, -12);
 pageTitle:SetTextColor(1, 1, 1);
@@ -324,6 +349,48 @@ local function ArrowButton(parent, dir)
 	b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD");
 	return b;
 end
+
+-- the Experience selector: < World of Warcraft >, the same look as a list row
+local EXP_HINTS = { wow = "Server default settings. New settings are told in chat.",
+	sandbox = "Your own settings. This window opens when settings are added." };
+local expPrev, expNext = ArrowButton(expBar, -1), ArrowButton(expBar, 1);
+expPrev:SetPoint("LEFT", expLabel, "RIGHT", 10, 0);
+local expBox = CreateFrame("Button", "TemucraftSettingsExperienceBox", expBar);
+expBox:SetWidth(170); expBox:SetHeight(24);
+expBox:SetPoint("LEFT", expPrev, "RIGHT", 0, 0);
+expBox:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+	tile = true, tileSize = 16, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } });
+expBox:SetBackdropColor(0.05, 0.05, 0.05, 0.9); expBox:SetBackdropBorderColor(0.6, 0.6, 0.6);
+local expText = expBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall");
+expText:SetPoint("LEFT", 8, 0); expText:SetPoint("RIGHT", -8, 0);
+expBox:SetFontString(expText);
+expNext:SetPoint("LEFT", expBox, "RIGHT", 0, 0);
+expHint:SetPoint("LEFT", expNext, "RIGHT", 8, 0); expHint:SetPoint("RIGHT", expBar, "RIGHT", -8, 0);
+local function ExperienceNow()
+	return TemucraftExperience_Get and TemucraftExperience_Get() or "wow";
+end
+local function UpdateExperience()
+	if ( not TemucraftExperience_Set ) then expBar:Hide(); return; end
+	expBar:Show();
+	local v = ExperienceNow();
+	local names = TemucraftExperienceLogic and TemucraftExperienceLogic.NAMES or {};
+	expText:SetText(names[v] or v);
+	expHint:SetText(EXP_HINTS[v] or "");
+end
+local function SwitchExperience()
+	if ( not TemucraftExperience_Set ) then return; end
+	PlaySound("igMainMenuOptionCheckBoxOn");
+	TemucraftExperience_Set(ExperienceNow() == "sandbox" and "wow" or "sandbox");
+	UpdateExperience();
+end
+expPrev:SetScript("OnClick", SwitchExperience);
+expNext:SetScript("OnClick", SwitchExperience);
+expBox:RegisterForClicks("LeftButtonUp", "RightButtonUp");
+expBox:SetScript("OnClick", SwitchExperience);
+Tooltip(expBar, function() return "Experience"; end, function()
+	return "World of Warcraft: plays like the game, with the server's default settings.\n"..
+		"Sandbox: choose your own settings here, with all the sliders and options.";
+end);
 
 -- a change from a row: the server's choices are sent, the client's own are set here
 local function Change(c, v)
@@ -575,6 +642,7 @@ end
 
 Refresh = function()
 	if ( not f:IsShown() ) then return; end
+	UpdateExperience();
 	for _, r in pairs(rows) do r:Hide(); end
 	for _, h in pairs(headers) do h:Hide(); end
 	local pages = L.Pages(state, LocalChoices());
@@ -660,15 +728,25 @@ f:SetScript("OnHide", function() MarkSeen(); end);
 
 -- [[ the server's messages ]] --
 local autoOpenAsked = false;
+local function AutoAct(experience)
+	local action = L.AutoAction(state, Seen(), tonumber(TemucraftStore_Get and TemucraftStore_Get("A", L.TOLD_KEY)), experience);
+	if ( action == "tell" ) then
+		Say(L.TELL_LINE);
+		if ( TemucraftStore_Set ) then TemucraftStore_Set("A", L.TOLD_KEY, tostring(state.version)); end
+	elseif ( action == "open" ) then
+		local queue = TemucraftFirstLogin;
+		if ( queue ) then
+			queue:Add("TemucraftSettings", function() f:Show(); end, function() return f:IsShown(); end);
+		else
+			f:Show();
+		end
+	end
+end
 local function AutoOpen()
 	if ( autoOpenAsked or not L.ShouldOpen(state, Seen()) ) then return; end
 	autoOpenAsked = true;
-	local queue = TemucraftFirstLogin;
-	if ( queue ) then
-		queue:Add("TemucraftSettings", function() f:Show(); end, function() return f:IsShown(); end);
-	else
-		f:Show();
-	end
+	-- World of Warcraft or Sandbox: wait for the answer when the account is still being asked
+	if ( TemucraftExperience_OnDecided ) then TemucraftExperience_OnDecided(AutoAct); else AutoAct(nil); end
 end
 
 local events = CreateFrame("Frame", "TemucraftSettingsEvents");

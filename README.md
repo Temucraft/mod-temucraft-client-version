@@ -790,8 +790,37 @@ with "The server decides", and each row says where its value comes from (this ch
   (`/temucraftsettings`), or `.temucraft settings` (the server sends `OPEN`).
 - Reopens when updated: the window keeps the highest settings version it showed (TemucraftStore, account,
   `ui.settings.seen`). When the server's list has a higher version, it opens by itself a few seconds after login
-  through the first-login queue (`TemucraftFirstLogin:Add("TemucraftSettings", ...)`, after the starting zone, scaling
-  and tutorial prompts), with the new or changed choices and their categories marked "New".
+  through the first-login queue (`TemucraftFirstLogin:Add("TemucraftSettings", ...)`, after the starting zone,
+  experience and tutorial prompts), with the new or changed choices and their categories marked "New". That is for
+  the Sandbox experience; with World of Warcraft (the default) one chat line says "New Temucraft settings are
+  available: /tsettings" instead, once per settings version (`ui.settings.told`), and the "New" marks wait until the
+  window is opened.
+- The Experience row at the top of the window switches World of Warcraft / Sandbox at any time.
+
+## Choose your experience
+
+`TemucraftExperience.lua`: the first time an account enters the world it gets "Choose your experience" with two cards:
+
+- **World of Warcraft** (default, pre-selected): plays like the game, with the server's default settings. No settings
+  window opens by itself; new settings are told with one chat line (`/tsettings`).
+- **Sandbox**: choose your own settings. The Temucraft Settings window opens right after (in the first-login queue,
+  after the tutorial prompt if there is one), and again by itself whenever the server adds settings.
+
+Pick a card and press Continue (or double-click a card). Closing the prompt (X or Esc) without picking is World of
+Warcraft. Saved per account in TemucraftStore (`ui.experience` = `wow` / `sandbox`), so it is asked once per account,
+not for every new character. Change it later at the top of the Temucraft Settings window (Esc > Temucraft Settings).
+
+- The DynamicScaling addon's "Choose your leveling experience!" prompt is skipped with this interface, for both
+  answers (`TemucraftFirstLogin:Skip("DynamicScaling")`): open world scaling is a row in the Temucraft Settings window
+  (Scaling and difficulty), so it is chosen in one place, and World of Warcraft keeps the server's default scaling.
+  `/dscale` still opens the addon. Without this interface (an older patch) the addon asks as before; the addon itself
+  is unchanged.
+- Accounts from before this prompt are not asked, and get a value saved silently at their next login: an account that
+  opened the Temucraft Settings window before (it has `ui.settings.seen`) is Sandbox; any other account the server
+  already had Temucraft values for (favourites, tutorial, Classic boxes ...) is World of Warcraft. An account with no
+  saved values at all is treated as new and asked once.
+- First-login order (`TemucraftFirstLogin.lua`): Starting Zone, Experience, (Dynamic Scaling: skipped), Tutorial,
+  Temucraft Settings.
 
 ## Slash commands and key bindings
 
@@ -821,7 +850,7 @@ with "The server decides", and each row says where its value comes from (this ch
 Stub tests (no client; run from the module folder with Lua 5.1) for the grouping, search, paging, collection and
 loadout logic, the player UI, the login screens and the protocols: `lua5.1 client/tests/spellbook_test.lua`,
 `collections_test.lua`, `interface_test.lua`, `taxi_test.lua`, `issues_test.lua`, `guild_test.lua`,
-`reputation_test.lua`, `glue_test.lua`, `gen_racials_test.py` (python3: the racial tooltip token resolver), `glueoptions_test.lua` (the login screens' Options window), `loadouts_test.lua` (the server loadouts protocol), `dragonui_test.lua` (the DragonUI step-aside switch), `professions_test.lua` (the Professions window's list, filters, favourites, stats and recipe helpers), `achievements_test.lua` (the Achievements window's category tree, progress, filter and search, tracking cap, series and criteria helpers), `groupfinder_test.lua` (the Group Finder and PvP window: key binding and Classic routing, toggles, roles, the Find Group and List buttons, random dungeon choice, list search, queue status, the Raid Browser filter, the Adventure Guide link, battleground order, queues, arena points and /pvp), `adventureguide_test.lua` (the Adventure Guide data's shape and the hand-checked sample instances, tabs, expansion filter, search, level suggestions, loot, the TAG asks and the journal merge), `tutorial_test.lua` (the new-player tutorial's start rules and step machine, fed fake events), `mapdebug_test.lua` (the world map Debug panel: map lookup, world coordinates, zone and subzone ids, copy text, click actions, minimap pin; and on the mock the checkbox, panel, clicks and saved tick), `settings_test.lua` (the Temucraft Settings window: parsing the server's list, pages, "New", values; and on the mock the HELLO, opening by itself after login, a change sent with its chat line, locked rows, OPEN, /tsettings, the Esc menu row and no reopening once seen), `firstlogin_test.lua` (the first-login queue: Starting Zone, then Choose your leveling experience, then the tutorial, one at a time; a prompt that doesn't apply lets the next one open) and `options_test.lua` (the Options pages, search, sliders, key names, binding groups, the AddOns list, server answers and the Esc menu rows; all in `client/tests/`). Also check every file with `luac5.1 -p`.
+`reputation_test.lua`, `glue_test.lua`, `gen_racials_test.py` (python3: the racial tooltip token resolver), `glueoptions_test.lua` (the login screens' Options window), `loadouts_test.lua` (the server loadouts protocol), `dragonui_test.lua` (the DragonUI step-aside switch), `professions_test.lua` (the Professions window's list, filters, favourites, stats and recipe helpers), `achievements_test.lua` (the Achievements window's category tree, progress, filter and search, tracking cap, series and criteria helpers), `groupfinder_test.lua` (the Group Finder and PvP window: key binding and Classic routing, toggles, roles, the Find Group and List buttons, random dungeon choice, list search, queue status, the Raid Browser filter, the Adventure Guide link, battleground order, queues, arena points and /pvp), `adventureguide_test.lua` (the Adventure Guide data's shape and the hand-checked sample instances, tabs, expansion filter, search, level suggestions, loot, the TAG asks and the journal merge), `tutorial_test.lua` (the new-player tutorial's start rules and step machine, fed fake events), `mapdebug_test.lua` (the world map Debug panel: map lookup, world coordinates, zone and subzone ids, copy text, click actions, minimap pin; and on the mock the checkbox, panel, clicks and saved tick), `settings_test.lua` (the Temucraft Settings window: parsing the server's list, pages, "New", values; and on the mock the HELLO, opening by itself after login, a change sent with its chat line, locked rows, OPEN, /tsettings, the Esc menu row and no reopening once seen), `firstlogin_test.lua` (the first-login queue: Starting Zone, then Choose your leveling experience, then the tutorial, one at a time; a prompt that doesn't apply lets the next one open), `experience_test.lua` (Choose your experience: who is asked, World of Warcraft pre-selected, closing is World of Warcraft, Sandbox opens the settings window, World of Warcraft gets one chat line, accounts from before are not asked, the queue order with Dynamic Scaling skipped, and the Experience row in the settings window) and `options_test.lua` (the Options pages, search, sliders, key names, binding groups, the AddOns list, server answers and the Esc menu rows; all in `client/tests/`). Also check every file with `luac5.1 -p`.
 
 Whole-patch tests on a WoW API mock (`client/tests/wowmock.lua` and `wowmock_api.lua`: widgets with anchors, scripts,
 events and tooltips, the client's Lua without `os` / `io`; our own `Temucraft*` names and lower-case names are nil

@@ -79,6 +79,9 @@ FRAME_FILES = ["Temucraft\\TemucraftCore.lua",
                # the world map's Debug checkbox (after TemucraftStore.lua, its saved setting; its data made by
                # gen_map_debug_data.py; reads the Adventure Guide data for level ranges)
                "Temucraft\\TemucraftMapDebugData.lua", "Temucraft\\TemucraftMapDebug.lua",
+               # "Choose your experience" (World of Warcraft or Sandbox; after TemucraftStyle.lua, TemucraftStore.lua and
+               # TemucraftFirstLogin.lua; before TemucraftSettings.lua, which reads it)
+               "Temucraft\\TemucraftExperience.lua",
                # the Temucraft Settings window (mod-temucraft-player-settings; after TemucraftStyle.lua, TemucraftStore.lua,
                # TemucraftFirstLogin.lua, TemucraftTutorial.lua and TemucraftOptions.lua, where it adds Gameplay > Temucraft)
                "Temucraft\\TemucraftSettings.lua"]
