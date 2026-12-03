@@ -58,6 +58,38 @@ check("human top of the outer column", placed[1].side == "Alliance" and placed[1
 check("void elf in the allied column", placed[17].column == 2);
 check("unknown race on its side", placed[31].side == "Horde");
 
+-- paired races: one race, two race ids; shown once in the middle row, the crests switch between the ids
+check("pair base", C.PairBase("AlliancePandaren") == "PANDAREN" and C.PairBase("HORDEEARTHEN") == "EARTHEN" and C.PairBase("HUMAN") == nil
+	and C.PairBase("ALLIANCE") == nil);
+local pr, npairs = C.Pairs(races);
+check("four pairs, both ids", npairs == 4 and pr.PANDAREN.Alliance == 13 and pr.PANDAREN.Horde == 14 and pr.HARANIR.Horde == 30
+	and pr.DRACTHYR.order == 2);
+local base, pp, side = C.PairOf(pr, 26);
+check("pair of an id", base == "DRACTHYR" and pp == pr.DRACTHYR and side == "Horde" and C.PairOf(pr, 1) == nil);
+check("shown id: the selected one", C.PairShown(pr.EARTHEN, 28, "Alliance") == 28);
+check("shown id: the faction last picked", C.PairShown(pr.EARTHEN, 1, "Horde") == 28 and C.PairShown(pr.EARTHEN, nil, nil) == 27);
+local lone = {};
+for _, r in ipairs(races) do if ( r.file ~= "HORDEHARANIR" ) then table.insert(lone, r); end end
+local _, nlone = C.Pairs(lone);
+check("a race with one id is not paired", nlone == 3);
+local np = C.Layout(races, true);
+local cells2, ok2, row2 = {}, true, true;
+for _, r in ipairs(races) do
+	local p = np[r.index];
+	if ( not p ) then ok2 = false; elseif ( p.side == "Neutral" ) then
+		if ( p.row ~= 1 or p.count ~= 4 or not p.pair ) then row2 = false; end
+	else
+		local key = p.side..p.column..":"..p.row;
+		if ( cells2[key] ) then ok2 = false; end
+		cells2[key] = true;
+		if ( p.side ~= r.faction ) then ok2 = false; end
+	end
+end
+check("paired layout: the rest one per cell on its side", ok2);
+check("paired layout: both ids in the middle row, same place", row2 and np[13].side == "Neutral" and np[13].column == np[14].column
+	and np[25].column == 2 and np[1].side == "Alliance" and np[1].row == 1);
+check("plain layout keeps both ids in the columns", placed[13].side == "Alliance" and placed[14].side == "Horde");
+
 -- counters
 check("wraps forward", C.Step(9, 9, 1) == 1);
 check("wraps back", C.Step(1, 9, -1) == 9);
@@ -429,8 +461,30 @@ check("select loads on the stub client", ok2 or print(err2));
 local ok3, err3 = pcall(function() CharacterCreate:Show(); end);
 check("create shows", ok3 or print(err3));
 check("stock frames hidden, ours shown", not CharCreateRaceFrame:IsVisible() and TemucraftCharCreateFrame:IsVisible() and CharacterCreateNameEdit:GetParent() == TemucraftCharCreateFrame.nameBar);
-check("30 race buttons", TemucraftCreateRace30 and TemucraftCreateRace30:IsShown() and not TemucraftCreateRace31);
+local function ShownRaces()
+	local n = 0;
+	for i = 1, 31 do local rb = _G["TemucraftCreateRace"..i]; if ( rb and rb:IsShown() ) then n = n + 1; end end
+	return n;
+end
+check("26 race buttons: the 4 paired races once", ShownRaces() == 26 and not TemucraftCreateRace31);
+check("paired race row: the Alliance id first", TemucraftCreateRace29:IsShown() and not (TemucraftCreateRace30 and TemucraftCreateRace30:IsShown()));
+local raceBefore = state.race;
+state.race = 2; TemucraftCharCreate_Refresh();
+check("after a Horde race the row shows the Horde ids", TemucraftCreateRace30:IsShown() and not TemucraftCreateRace29:IsShown() and ShownRaces() == 26);
 check("disabled race greyed", TemucraftCreateRace30.enabled == false);
+check("no crests for a race with one id", not TemucraftCreatePairAlliance:IsShown() and not TemucraftCreatePairHorde:IsShown());
+state.class = 1;
+TemucraftCreateRace13:Click();
+check("paired race: crests shown, Alliance lit", state.race == 13 and TemucraftCreatePairAlliance:IsShown() and TemucraftCreatePairHorde:IsShown()
+	and TemucraftCreatePairAlliance.ring:IsShown() and not TemucraftCreatePairHorde.ring:IsShown());
+TemucraftCreatePairHorde:Click();
+check("Horde crest: the Horde race id, class kept", state.race == 14 and state.class == 1 and TemucraftCreatePairHorde.ring:IsShown()
+	and TemucraftCreateRace14:IsShown() and not TemucraftCreateRace13:IsShown());
+TemucraftCreatePairHorde:Click();
+check("the lit crest again: nothing changes", state.race == 14);
+TemucraftCreatePairAlliance:Click();
+check("Alliance crest: back", state.race == 13);
+state.race = raceBefore; TemucraftCharCreate_Refresh();
 check("faction scene on create", (function() SetCharacterRace(2); return backgrounds[#backgrounds] == "faction:ORC"; end)());
 TEMUCRAFT_SCENE_PICKS = { ORC = "Orc" };
 TEMUCRAFT_CREATE_SCENES = "race";
@@ -511,6 +565,7 @@ local function find(l, text) for i = 1, #l do if ( string.find(l[i].text, text, 
 local maxH = TemucraftCharCreate_TipMaxHeight();
 for n = 1, 30 do
 	local b = _G["TemucraftCreateRace"..n];
+	if ( b and b:IsShown() ) then   -- a paired race shows one of its two ids
 	IsShiftKeyDown = function() return nil; end
 	b.scripts.OnEnter(b);
 	local t = TemucraftCharCreate_Tooltip();
@@ -533,7 +588,10 @@ for n = 1, 30 do
 	-- portraits look toward the middle: Alliance column right, Horde column left
 	local facing = C.PortraitFacing(files[n], b.gender or "MALE");
 	local final = b.mirrored and ((facing == "left") and "right" or "left") or facing;
-	if ( final ~= (horde[files[n]] and "left" or "right") ) then faceOk = false; print("  facing", n, files[n], facing, b.mirrored); end
+	-- (the paired races' middle row faces right, as the Alliance column)
+	local want = (horde[files[n]] and not C.PairBase(files[n])) and "left" or "right";
+	if ( final ~= want ) then faceOk = false; print("  facing", n, files[n], facing, b.mirrored); end
+	end
 end
 -- the detailed view never stays up under the short view's hint: OnUpdate follows the view on screen, even when the
 -- button's own copy was lost (a refresh of the buttons)

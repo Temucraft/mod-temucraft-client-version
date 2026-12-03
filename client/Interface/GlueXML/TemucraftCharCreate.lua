@@ -2,7 +2,10 @@
 	Temucraft character creation, the retail way (Ryan's call: that and nothing more).
 
 	Step 1 (race and class): Alliance races in two columns on the left, Horde on the right, the classes in a row along
-	the bottom (the ones the race can't be greyed out), male / female at the top. Step 2 (Customize): the name at the
+	the bottom (the ones the race can't be greyed out), male / female at the top. Paired races (one race, two race ids:
+	ALLIANCEPANDAREN / HORDEPANDAREN, Dracthyr, Earthen, Haranir) show once, in a row under male / female, and an
+	Alliance and a Horde crest beside the "Race - Class" line pick the faction: they switch between the two race ids,
+	so the server (which takes the faction from the race id) gets the choice with no change of its own. Step 2 (Customize): the name at the
 	top with a random name dice and a check mark, the appearance options with arrows and "Face 3 / 9" counters,
 	Randomize Appearance, rotate left / right. Back / Next / Finish at the bottom corners.
 
@@ -34,9 +37,56 @@ Logic.COLUMNS = {
 };
 Logic.MAX_ROWS = 8;
 
+-- Paired races: one race as two race ids, "ALLIANCE<X>" and "HORDE<X>". The base name X, or nil for other races.
+function Logic.PairBase(file)
+	file = string.upper(file or "");
+	return string.match(file, "^ALLIANCE(%u+)$") or string.match(file, "^HORDE(%u+)$");
+end
+
+-- races -> { [base] = { Alliance = index, Horde = index, order = n } } for the bases with both ids, and their count
+function Logic.Pairs(races)
+	local seen, out, n = {}, {}, 0;
+	for _, race in ipairs(races) do
+		local base = Logic.PairBase(race.file);
+		if ( base ) then
+			seen[base] = seen[base] or {};
+			seen[base][string.match(string.upper(race.file), "^ALLIANCE") and "Alliance" or "Horde"] = race.index;
+		end
+	end
+	for _, race in ipairs(races) do
+		local base = Logic.PairBase(race.file);
+		local p = base and seen[base];
+		if ( p and p.Alliance and p.Horde and not out[base] ) then
+			n = n + 1;
+			p.order = n;
+			out[base] = p;
+		end
+	end
+	return out, n;
+end
+
+-- The pair a race index belongs to: base, its pair entry and the index's own faction (nil when it is not paired)
+function Logic.PairOf(pr, index)
+	for base, p in pairs(pr or {}) do
+		if ( p.Alliance == index ) then return base, p, "Alliance"; end
+		if ( p.Horde == index ) then return base, p, "Horde"; end
+	end
+	return nil;
+end
+
+-- Which id of a pair the row shows: the selected one, else the one of the faction last picked (or seen), else Alliance
+function Logic.PairShown(p, selected, side)
+	if ( selected == p.Alliance or selected == p.Horde ) then return selected; end
+	return (side == "Horde") and p.Horde or p.Alliance;
+end
+
 -- races: { { index, name, file, enabled, faction }, ... } -> { [index] = { side = "Alliance"|"Horde", column = 1|2, row } }
-function Logic.Layout(races)
+-- With `paired`, both ids of a paired race get { side = "Neutral", column = its place in the row, row = 1, pair = base,
+-- count = races in the row } (the screen shows one of them, in the middle row).
+function Logic.Layout(races, paired)
 	local slot, placed, rows = {}, {}, { {}, {}, {}, {} };
+	local pr, count = {}, 0;
+	if ( paired ) then pr, count = Logic.Pairs(races); end
 	for col, list in ipairs(Logic.COLUMNS) do
 		for row, file in ipairs(list) do
 			slot[file] = { col, row };
@@ -48,13 +98,21 @@ function Logic.Layout(races)
 	end
 	local rest = {};
 	for _, race in ipairs(races) do
-		local s = slot[string.upper(race.file or "")];
+		local base = Logic.PairOf(pr, race.index);
+		if ( base ) then
+			placed[race.index] = { side = "Neutral", column = pr[base].order, row = 1, pair = base, count = count };
+		end
+	end
+	for _, race in ipairs(races) do
+		local s = (not placed[race.index]) and slot[string.upper(race.file or "")];
 		local col = s and s[1];
 		-- a race in the other faction's list (or unknown) goes to its own faction's allied column
 		if ( col and race.faction and ((col <= 2) ~= (race.faction == "Alliance")) ) then
 			col = nil;
 		end
-		if ( col and not rows[col][s[2]] ) then
+		if ( placed[race.index] ) then
+			-- a paired race: already in the middle row
+		elseif ( col and not rows[col][s[2]] ) then
 			put(race, col, s[2]);
 		else
 			table.insert(rest, race);
@@ -576,11 +634,15 @@ local OPTION_BAR_WIDTH, OPTION_PAD = OPTION_ROW_WIDTH - 2 * OPTION_ARROW, 8;
 local ICON_SIZE, ICON_STEP = 46, 54;
 local NAME_WIDTH = 220;
 local SIDE_MARGIN, TOP_MARGIN = 40, -96;
+local PAIR_TOP = -72;      -- the paired races' row, under male / female
+local PAIR_CREST = 40;     -- the Alliance / Horde buttons beside the "Race - Class" line
 
 local root, holder, raceButtons, classButtons, optionRows = nil, nil, {}, {}, {};
 local ToggleHidden;
 local positions = {};      -- ["NIGHTELF_FEMALE"] = { 1, 1, 1, 1, 1 }: the counters of each race and sex
 local lastDeathKnight;     -- the counters' skin / face reset when death knight is picked or dropped (other skins)
+local racePairs = {};      -- Logic.Pairs of the races on screen
+local pairSide;            -- the faction last picked with the crests (or of the last race picked): which id a pair shows
 local throttle = 0;
 
 local function Active()
@@ -932,61 +994,115 @@ local function RefreshRaces()
 			or (TemucraftRaceFaction and TemucraftRaceFaction(data[i + 1])) or "Alliance";
 		table.insert(list, { index = index, name = data[i], file = data[i + 1], enabled = (data[i + 2] == 1), faction = faction });
 	end
-	local placed = Logic.Layout(list);
+	local placed = Logic.Layout(list, true);
+	racePairs = Logic.Pairs(list);
 	local gender = IsMale() and "MALE" or "FEMALE";
 	local classic = Logic.PortraitClassic();
 	local selected = GetSelectedRace();
-	for _, b in ipairs(raceButtons) do b:Hide(); end
+	local selBase, _, selSide = Logic.PairOf(racePairs, selected);
+	if ( selBase ) then
+		pairSide = selSide;
+	elseif ( selected and placed[selected] and placed[selected].side ~= "Neutral" ) then
+		pairSide = placed[selected].side;
+	end
+	for _, b in pairs(raceButtons) do b:Hide(); end   -- pairs: a hidden paired race may leave a gap
 	for n, race in ipairs(list) do
 		local p = placed[race.index];
 		local b = raceButtons[n];
-		if ( not b ) then
-			b = MakeIconButton("TemucraftCreateRace"..n, root.races, ICON_SIZE, "round");
-			b:SetScript("OnClick", function(self)
-				self:SetChecked(nil);
-				if ( self.enabled and self.raceIndex ) then
-					CharacterRace_OnClick(proxy, self.raceIndex);
-					Refresh();
-				end
-			end);
-			raceButtons[n] = b;
+		-- a paired race shows one of its two ids
+		local hidden = p.pair and Logic.PairShown(racePairs[p.pair], selected, pairSide) ~= race.index;
+		if ( not hidden ) then
+			if ( not b ) then
+				b = MakeIconButton("TemucraftCreateRace"..n, root.races, ICON_SIZE, "round");
+				b:SetScript("OnClick", function(self)
+					self:SetChecked(nil);
+					if ( self.enabled and self.raceIndex ) then
+						CharacterRace_OnClick(proxy, self.raceIndex);
+						Refresh();
+					end
+				end);
+				raceButtons[n] = b;
+			end
+			local enabled, stockTip = StockRaceEnabled(race.index, race.enabled);
+			local atlas = (GetSafeRaceIconCoords and GetSafeRaceIconCoords(race.file, gender))
+				or (RACE_ICON_TCOORDS and RACE_ICON_TCOORDS[string.upper(race.file).."_"..gender]) or nil;
+			local hasNew = TEMUCRAFT_RACE_PORTRAIT_FILES and (TEMUCRAFT_RACE_PORTRAIT_FILES[string.upper(race.file)] and true or false);
+			local texture, coords, isAtlas = Logic.Portrait(race.file, gender, classic, atlas, hasNew);
+			b.icon:SetTexture(texture);
+			local tc;
+			if ( isAtlas ) then
+				-- the atlas portrait's circle fills 58 of the 64 px of its cell: crop to it so it fills the button and the ring
+				local iu, iv = (coords[2] - coords[1]) * 3 / 64, (coords[4] - coords[3]) * 3 / 64;
+				tc = { coords[1] + iu, coords[2] - iu, coords[3] + iv, coords[4] - iv };
+			else
+				tc = { 0, 1, 0, 1 };   -- ours are round and fill their 128 px
+			end
+			-- facing the middle: Alliance column right, Horde column left (the crop is even, so the circle stays centred)
+			tc = Logic.MirrorCoords(tc, Logic.PortraitMirrored(p.side, Logic.PortraitFacing(race.file, gender, isAtlas)));
+			b.icon:SetTexCoord(tc[1], tc[2], tc[3], tc[4]);
+			b.mirrored, b.gender = (tc[1] > tc[2]), gender;
+			b.raceIndex = race.index;
+			local info = GetFlavorText and GetFlavorText("RACE_INFO_"..string.upper(race.file), GetSelectedSex());
+			local err = (not enabled) and stockTip ~= race.name and stockTip or nil;
+			local racials, name, faction = Logic.Racials(race.file), race.name, race.faction;
+			if ( p.pair ) then
+				faction = (FACTION_ALLIANCE or "Alliance").." / "..(FACTION_HORDE or "Horde");
+			end
+			b.tooltip = race.name;
+			b.tooltipLines = function(detail) return Logic.RaceTooltipLines(name, faction, racials, info, detail, err); end;
+			b.tooltipSide = (p.side == "Alliance") and "right" or (p.side == "Neutral" and "bottom") or "left";
+			b:ClearAllPoints();
+			local x = SIDE_MARGIN + (p.column - 1) * ICON_STEP + ICON_SIZE / 2;
+			local y = TOP_MARGIN - (p.row - 1) * ICON_STEP - ICON_SIZE / 2;
+			if ( p.side == "Neutral" ) then
+				b:SetPoint("CENTER", root, "TOP", (p.column - (p.count + 1) / 2) * ICON_STEP, PAIR_TOP - ICON_SIZE / 2);
+			elseif ( p.side == "Alliance" ) then
+				b:SetPoint("CENTER", root, "TOPLEFT", x, y);
+			else
+				b:SetPoint("CENTER", root, "TOPRIGHT", -x, y);
+			end
+			SetIconState(b, race.index == selected, enabled);
+			b:Show();
 		end
-		local enabled, stockTip = StockRaceEnabled(race.index, race.enabled);
-		local atlas = (GetSafeRaceIconCoords and GetSafeRaceIconCoords(race.file, gender))
-			or (RACE_ICON_TCOORDS and RACE_ICON_TCOORDS[string.upper(race.file).."_"..gender]) or nil;
-		local hasNew = TEMUCRAFT_RACE_PORTRAIT_FILES and (TEMUCRAFT_RACE_PORTRAIT_FILES[string.upper(race.file)] and true or false);
-		local texture, coords, isAtlas = Logic.Portrait(race.file, gender, classic, atlas, hasNew);
-		b.icon:SetTexture(texture);
-		local tc;
-		if ( isAtlas ) then
-			-- the atlas portrait's circle fills 58 of the 64 px of its cell: crop to it so it fills the button and the ring
-			local iu, iv = (coords[2] - coords[1]) * 3 / 64, (coords[4] - coords[3]) * 3 / 64;
-			tc = { coords[1] + iu, coords[2] - iu, coords[3] + iv, coords[4] - iv };
-		else
-			tc = { 0, 1, 0, 1 };   -- ours are round and fill their 128 px
-		end
-		-- facing the middle: Alliance column right, Horde column left (the crop is even, so the circle stays centred)
-		tc = Logic.MirrorCoords(tc, Logic.PortraitMirrored(p.side, Logic.PortraitFacing(race.file, gender, isAtlas)));
-		b.icon:SetTexCoord(tc[1], tc[2], tc[3], tc[4]);
-		b.mirrored, b.gender = (tc[1] > tc[2]), gender;
-		b.raceIndex = race.index;
-		local info = GetFlavorText and GetFlavorText("RACE_INFO_"..string.upper(race.file), GetSelectedSex());
-		local err = (not enabled) and stockTip ~= race.name and stockTip or nil;
-		local racials, name, faction = Logic.Racials(race.file), race.name, race.faction;
-		b.tooltip = race.name;
-		b.tooltipLines = function(detail) return Logic.RaceTooltipLines(name, faction, racials, info, detail, err); end;
-		b.tooltipSide = (p.side == "Alliance") and "right" or "left";
-		b:ClearAllPoints();
-		local x = SIDE_MARGIN + (p.column - 1) * ICON_STEP + ICON_SIZE / 2;
-		local y = TOP_MARGIN - (p.row - 1) * ICON_STEP - ICON_SIZE / 2;
-		if ( p.side == "Alliance" ) then
-			b:SetPoint("CENTER", root, "TOPLEFT", x, y);
-		else
-			b:SetPoint("CENTER", root, "TOPRIGHT", -x, y);
-		end
-		SetIconState(b, race.index == selected, enabled);
-		b:Show();
 	end
+end
+
+-- The Alliance / Horde crests of a paired race (step 1 only): the lit one is the race id selected now
+local function RefreshPairFaction(customize)
+	local base, p, side = Logic.PairOf(racePairs, GetSelectedRace());
+	for _, f in ipairs({ "Alliance", "Horde" }) do
+		local b = root["pair"..f];
+		if ( base and not customize ) then
+			local enabled = StockRaceEnabled(p[f], true);
+			b.raceIndex = p[f];
+			SetIconState(b, f == side, enabled);
+			-- not picked: greyed but still clickable (only a race the stock code locks is really off)
+			if ( f ~= side and enabled ) then b.icon:SetDesaturated(true); b.icon:SetAlpha(0.7); end
+			b:Show();
+		else
+			b:Hide();
+		end
+	end
+end
+
+-- Switch a paired race to the other faction's race id: keeps the sex and, when the twin can be it, the class
+local function PickPairFaction(f)
+	local base, p, side = Logic.PairOf(racePairs, GetSelectedRace());
+	if ( not base or f == side ) then
+		return;
+	end
+	local target = p[f];
+	if ( not StockRaceEnabled(target, true) ) then
+		return;
+	end
+	local _, _, classIndex = GetSelectedClass();
+	CharacterRace_OnClick(proxy, target);
+	local _, _, now = GetSelectedClass();
+	if ( classIndex and now ~= classIndex and IsRaceClassValid(target, classIndex) ) then
+		CharacterClass_OnClick(proxy, classIndex);
+	end
+	pairSide = f;
+	Refresh();
 end
 
 local function RefreshClasses()
@@ -1150,6 +1266,7 @@ function Refresh()
 		RefreshRaces();
 		RefreshClasses();
 	end
+	RefreshPairFaction(customize);
 	local race = GetNameForRace();
 	local className, classFile = GetSelectedClass();
 	local faction = SelectedFaction();
@@ -1328,6 +1445,28 @@ local function Build()
 	root.titleClass:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes");
 	root.titleClass:SetWidth(40); root.titleClass:SetHeight(40);
 	root.titleClass:SetPoint("LEFT", root.title, "RIGHT", 8, 0);
+
+	-- step 1, paired races: Alliance crest left of the "Race - Class" line, Horde crest right of it
+	for _, f in ipairs({ "Alliance", "Horde" }) do
+		local b = MakeIconButton("TemucraftCreatePair"..f, root, PAIR_CREST, "round");
+		b.icon:SetTexture(FACTION_CREST_FILE[f]);
+		local c = FACTION_CREST[f];
+		b.icon:SetTexCoord(c[1], c[2], c[3], c[4]);
+		b.tooltip = (f == "Alliance") and (FACTION_ALLIANCE or "Alliance") or (FACTION_HORDE or "Horde");
+		b.tooltipBody = "Play this race for the "..b.tooltip..".";
+		b.tooltipSide = "top";
+		if ( f == "Alliance" ) then
+			b:SetPoint("RIGHT", root.title, "LEFT", -10, 0);
+		else
+			b:SetPoint("LEFT", root.title, "RIGHT", 10, 0);
+		end
+		b:SetScript("OnClick", function(self)
+			self:SetChecked(nil);
+			if ( self.enabled ) then PickPairFaction(f); end
+		end);
+		b:Hide();
+		root["pair"..f] = b;
+	end
 
 	-- step 1: race columns and the class row
 	root.races = CreateFrame("Frame", nil, root);
