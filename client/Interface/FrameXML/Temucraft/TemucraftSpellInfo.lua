@@ -9,6 +9,7 @@
 --   • Moonfury (3/3): +10% damage
 --   Glyphs: / Other effects: (the same way)
 --   7% chance to crit for 200% damage
+--   Chance per swing: 23% (main hand)               (extra lines, X messages: procs per minute shown per swing)
 --   Changed by Temucraft: Cooldown 8 -> 6 sec      (stock 3.3.5 -> this server)
 -- The answer is several messages (I, V, C, T..., E; see the .cpp). A server without the E message (older module)
 -- gets the old lines after a short wait. The lines go on through TemucraftTooltips.lua (order 20), once per tooltip
@@ -207,6 +208,7 @@ local function AddLines(tooltip, info)
 	if ( info.crit > 0 ) then
 		tooltip:AddLine(string.format("%s%% chance to crit for %d%% damage", (math.floor(info.crit * 10 + 0.5) / 10), info.critDamage), 1, 1, 1, true);
 	end
+	for _, line in ipairs(info.extra or {}) do tooltip:AddLine(line, 1, 1, 1, true); end
 	if ( info.changed and #info.changed > 0 ) then
 		local parts = {};
 		for _, v in ipairs(info.changed) do
@@ -244,6 +246,7 @@ local function Signature(info)
 	for _, list in ipairs({ info.values or {}, info.changed or {} }) do
 		for _, v in ipairs(list) do parts[#parts + 1] = v.key .. v.base .. v.now; end
 	end
+	for _, line in ipairs(info.extra or {}) do parts[#parts + 1] = line; end
 	for _, e in ipairs(info.effects or {}) do
 		parts[#parts + 1] = e.kind .. e.name .. e.rank;
 		for _, m in ipairs(e.mods) do parts[#parts + 1] = m.op .. m.kind .. m.amount; end
@@ -313,6 +316,10 @@ frame:SetScript("OnEvent", function(self, event, prefix, text, channel, sender)
 		for _, v in ipairs(info.values) do if ( v.key == "c" ) then info.power = v.power; end end
 	elseif ( kind == "C" ) then
 		info.changed = ParseValues(rest);
+	elseif ( kind == "X" ) then
+		-- an extra line as it is (an older client ignores it)
+		info.extra = info.extra or {};
+		info.extra[#info.extra + 1] = rest;
 	elseif ( kind == "T" ) then
 		local ekind, name, rank, maxRank, mods = rest:match("^(%a)~([^~]*)~(%d+)~(%d+)~(.*)$");
 		if ( not ekind ) then return; end
