@@ -2,7 +2,8 @@
 -- its state (loaded, load on demand, disabled, out of date, missing dependency ...), its memory and, when script
 -- profiling is on, its CPU time. Enable All / Disable All. EnableAddOn / DisableAddOn take effect at the next UI load:
 -- "Reload UI" lights up when something changed. "CPU profiling" sets the scriptProfile CVar (costs some speed; also
--- needs a reload). Open it from the game menu (AddOns) or /addons.
+-- needs a reload). Open it from the game menu (AddOns) or /addons. The built-in DragonUI (TemucraftDragonUI_IsBuiltIn)
+-- is listed greyed without a checkbox: it is the interface, not an addon to turn off.
 TemucraftAddOnsLogic = {};
 local L = TemucraftAddOnsLogic;
 
@@ -18,8 +19,12 @@ function L.FormatMemory(kb)
 	return string.format("%d KB", math.floor(kb + 0.5));
 end
 
--- what the list says about one addon: a = { enabled, loaded, loadable, reason, demand }
+-- what the list says about one addon: a = { enabled, loaded, loadable, reason, demand, locked }
 function L.Status(a)
+	if ( a.locked ) then
+		if ( a.loaded or a.demand ) then return "Part of the interface", "ok"; end
+		return "Part of the interface (/reload)", "warn";
+	end
 	if ( a.loaded ) then
 		if ( not a.enabled ) then return "Loaded (disabled on reload)", "warn"; end
 		return "Loaded", "ok";
@@ -101,7 +106,8 @@ local function Read()
 		local demand = IsAddOnLoadOnDemand and IsAddOnLoadOnDemand(i);
 		table.insert(addons, { index = i, name = name, title = titleText or name, notes = notes, enabled = enabled and true or false,
 			loadable = loadable, reason = reason, reasonText = reason and _G["ADDON_"..reason], demand = demand and true or false,
-			loaded = IsAddOnLoaded(i) and true or false, deps = { GetAddOnDependencies(i) } });
+			loaded = IsAddOnLoaded(i) and true or false, deps = { GetAddOnDependencies(i) },
+			locked = TemucraftDragonUI_IsBuiltIn and TemucraftDragonUI_IsBuiltIn(name) or false });
 	end
 	L.Sort(addons);
 end
@@ -122,7 +128,8 @@ local function Update()
 		local r, a = rows[i], addons[offset + i];
 		if ( a ) then
 			r.addon = a;
-			r.check:SetChecked(a.enabled);
+			r.check:SetChecked(a.enabled or a.locked);
+			if ( a.locked ) then r.check:Disable(); else r.check:Enable(); end
 			r.name:SetText(a.title);
 			local text, kind = L.Status(a);
 			r.status:SetText(text);
@@ -153,6 +160,7 @@ for i = 1, ROWS do
 	r.check:SetScript("OnClick", function(self)
 		local a = r.addon;
 		if ( not a ) then return; end
+		if ( a.locked ) then self:SetChecked(true); return; end
 		if ( self:GetChecked() ) then EnableAddOn(a.index); else DisableAddOn(a.index); end
 		PlaySound(self:GetChecked() and "igMainMenuOptionCheckBoxOn" or "igMainMenuOptionCheckBoxOff");
 		Changed();
@@ -189,7 +197,11 @@ local function Button(text, width, point, x, onClick)
 	return b;
 end
 Button("Enable All", 100, "BOTTOMLEFT", 18, function() EnableAllAddOns(); Changed(); end);
-Button("Disable All", 100, "BOTTOMLEFT", 122, function() DisableAllAddOns(); Changed(); end);
+Button("Disable All", 100, "BOTTOMLEFT", 122, function()
+	DisableAllAddOns();
+	for _, a in ipairs(addons) do if ( a.locked ) then EnableAddOn(a.index); end end   -- the interface stays
+	Changed();
+end);
 reload = Button(RELOADUI or "Reload UI", 110, "BOTTOMRIGHT", -18, function() ReloadUI(); end);
 
 local cpu = CreateFrame("CheckButton", "TemucraftAddOnListCpuCheck", frame, "UICheckButtonTemplate");

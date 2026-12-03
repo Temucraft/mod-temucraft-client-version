@@ -9,6 +9,11 @@
 --                                       "gossip", "addons" (keys of TemucraftDragonUILogic.TAKEOVER)
 --   TemucraftDragonUI_Note(which)       "DragonUI's Character Panel" for the options page, or nil
 --   TemucraftDragonUI_OnChange(func)    func() once DragonUI's choices are known (at login; at once if they are)
+--   TemucraftDragonUI_IsBuiltIn(name)   this addon folder is the built-in DragonUI (name or index): can't be turned off
+-- DragonUI is built into the interface (PTR first): the server ships its two folders like our other addons
+-- (build_dragonui_addon.py, the release's addons/), with "## X-Temucraft-Builtin: 1" in their .toc. Only that copy is
+-- locked: our AddOns list shows it greyed, at login it is turned back on if it was off, and another copy of DragonUI
+-- under a different folder name is turned off (two copies of one addon would error). A GitHub copy is not locked.
 TemucraftDragonUILogic = {};
 local D = TemucraftDragonUILogic;
 
@@ -68,7 +73,65 @@ function D.QuestieTrackerOff(dragonLoaded, trackerOn, profile)
 	return dragonLoaded and trackerOn and type(profile) == "table" and profile.temucraftTracker == nil or false;
 end
 
+-- the built-in DragonUI: its two folders, locked when DragonUI's .toc says so (marker = its X-Temucraft-Builtin)
+D.BUILTIN = { DragonUI = true, DragonUI_Options = true };
+D.BUILTIN_FIELD = "X-Temucraft-Builtin";
+function D.IsBuiltIn(name, marker)
+	return D.BUILTIN[name] == true and marker == "1";
+end
+
+-- another copy of DragonUI under a different folder name (a GitHub zip unpacked by hand: "DragonUI-main"): its title
+-- is DragonUI's (colour codes ignored), its folder isn't one of ours
+function D.IsOtherCopy(name, title)
+	if ( type(name) ~= "string" or D.BUILTIN[name] ) then return false; end
+	local plain = string.gsub(string.gsub(title or "", "|c%x%x%x%x%x%x%x%x", ""), "|r", "");
+	plain = string.lower(string.gsub(plain, "^%s*(.-)%s*$", "%1"));
+	return plain == "dragonui" or plain == "dragonui options";
+end
+
+-- what the login check does: addons = { { name, title, enabled } ... } -> folders to turn on, folders to turn off
+function D.LoginFix(builtIn, addons)
+	local on, off = {}, {};
+	if ( not builtIn ) then return on, off; end
+	for _, a in ipairs(addons or {}) do
+		if ( D.BUILTIN[a.name] and not a.enabled ) then table.insert(on, a.name);
+		elseif ( a.enabled and D.IsOtherCopy(a.name, a.title) ) then table.insert(off, a.name); end
+	end
+	return on, off;
+end
+
 if ( not CreateFrame ) then return; end   -- tests load only the logic
+
+local builtIn;
+function TemucraftDragonUI_IsBuiltIn(name)
+	if ( type(name) == "number" ) then name = GetAddOnInfo(name); end
+	if ( not D.BUILTIN[name] ) then return false; end
+	if ( builtIn == nil ) then
+		local ok, marker = pcall(GetAddOnMetadata, "DragonUI", D.BUILTIN_FIELD);
+		builtIn = ok and D.IsBuiltIn("DragonUI", marker) or false;
+	end
+	return builtIn;
+end
+
+-- at login: the built-in DragonUI back on if an old AddOns.txt had it off (it loads after /reload; the launcher also
+-- turns it on before every start), other copies off
+local function KeepBuiltIn()
+	if ( not TemucraftDragonUI_IsBuiltIn("DragonUI") ) then return; end
+	local list = {};
+	for i = 1, GetNumAddOns() do
+		local name, title, _, enabled = GetAddOnInfo(i);
+		table.insert(list, { name = name, title = title, enabled = enabled and true or false });
+	end
+	local on, off = D.LoginFix(true, list);
+	for _, name in ipairs(on) do EnableAddOn(name); end
+	for _, name in ipairs(off) do DisableAddOn(name); end
+	if ( #on > 0 ) then
+		DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Temucraft:|r DragonUI is the Temucraft interface and can't be turned off. It is on again: type /reload.");
+	end
+	if ( #off > 0 ) then
+		DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Temucraft:|r DragonUI is built into the Temucraft interface, so the other copy ("..table.concat(off, ", ")..") is turned off. Type /reload.");
+	end
+end
 
 -- DragonUI is hosted by us (DragonUI_Host, read by the DragonUI-Temucraft fork, patch 0006): it puts no buttons of
 -- its own on the Esc menu (ours: AddOns opens its Addon Manager, Edit Mode its editor), and its settings are a page of
@@ -190,6 +253,7 @@ if ( WorldMapFrame ) then WorldMapFrame:HookScript("OnShow", MapCheck); end
 events:SetScript("OnEvent", function(self, event)
 	if ( event == "PLAYER_LOGIN" ) then
 		if ( not known ) then Read(); end
+		pcall(KeepBuiltIn);
 		pcall(QuestieTracker);
 		return;
 	end

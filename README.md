@@ -537,6 +537,19 @@ Reporter and the Esc menu, which takes DragonUI's settings button and an Edit Mo
 fixes and defaults that live in DragonUI itself (custom races, in-column talents, route-only flight points, Temucraft
 defaults) are patches in `_dev/dragonui/` for the fork.
 
+**Built in (PTR first, 2026-12-03).** DragonUI is the interface, not an addon to pick: the server ships its two folders
+like our other addons (the release's `addons/`, PTR: `ptr/addons/`), made by `client/build_dragonui_addon.py` from the
+fork's committed HEAD, with `## X-Temucraft-Builtin: 1` added to both .toc files, `README-DragonUI.md` (upstream's
+credits) and `TEMUCRAFT.txt` (source, changes, MIT); DragonUI's `LICENSE.txt`, `THIRD_PARTY_NOTICES.md` and
+`LICENSES/` ship as they are. The launcher installs and updates them by hash, turns them back on before every start and
+won't remove them. Its settings stay DragonUI's own (`DragonUIDB`, `/dui`, `/dui edit`, DragonUI_Options). Only that
+copy is locked: our AddOns list shows it greyed ("Part of the interface", Disable All leaves it on), the character
+screen's list (`GlueXML/TemucraftGlueAddOns.lua`) greys it and won't untick it, DragonUI's Addon Manager protects both
+folders (fork patch 0012), and at login `TemucraftDragonUI.lua` turns it back on if it was off and turns off another
+copy under a different folder name (one chat line each, then `/reload`). A GitHub copy (Live) has no marker and is
+not locked in game (the character screen locks by folder name if it can't read the marker; DragonUI is required on
+Live too). Why not FrameXML: `_dev/reference/dragonui-builtin-2026-12-03.md`.
+
 Maps and quest trackers: Leatrix Maps (with Questie) is the standard world map, so DragonUI's World Map module is off in
 our defaults (patch 0004, which also adds Leatrix Maps to the addons it steps aside for); a player who turns it on
 while Leatrix Maps is loaded is told once in chat (at login or when the map opens). DragonUI's quest tracker is the

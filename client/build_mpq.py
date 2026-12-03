@@ -18,6 +18,8 @@ It carries
   - Interface\\FrameXML\\Temucraft\\*.lua: the core (sends the version to the server, shows "out of date") and the
     module windows (mission table / companions, wardrobe, vanity, the spellbook / talents window, collections), loaded by
     FrameXML itself, so they always run like Blizzard's UI,
+  - Interface\\GlueXML\\TemucraftGlueAddOns.lua: the character screen's AddOns list keeps the built-in DragonUI on
+    (DragonUI's own folders are not in this patch: build_dragonui_addon.py makes them for the release's addons/),
   - FrameXML.toc / GlueXML.toc: copies of the client's own lists (base/) with those files added.
 
 The version comes from VERSION. Put the MPQ in the launcher's patches/ folder, and the same version in
@@ -95,7 +97,9 @@ GLUE_ART_FILES = []
 # (TemucraftNameFilters.lua, TemucraftRacialsData.lua, TemucraftRacePortraits.lua: character create's data, made by
 # gen_name_filters.py, gen_racials.py and gen_race_portraits.py; see GENERATORS)
 GLUE_FILES = ["TemucraftGlueSafety.lua", "TemucraftVersion.lua", "TemucraftGlueData.lua", "TemucraftNameFilters.lua",
-              "TemucraftRacialsData.lua", "TemucraftRacePortraits.lua", "TemucraftCharCreate.lua", "TemucraftCharSelect.lua", "TemucraftGlueOptions.lua"]
+              "TemucraftRacialsData.lua", "TemucraftRacePortraits.lua", "TemucraftCharCreate.lua", "TemucraftCharSelect.lua", "TemucraftGlueOptions.lua",
+              # the character screen's AddOns list: the built-in DragonUI greyed and kept on (build_dragonui_addon.py)
+              "TemucraftGlueAddOns.lua"]
 # listed in GlueXML.toc (after GLUE_FILES) but packed into another patch, not patch-^: TemucraftGlueMusic.lua goes into
 # Data\\patch-0.MPQ with the quiet login music (_tools/client-fixes-2026-12-01/build_glue_music.py); a client without
 # that patch has no such file and plays the original tracks
