@@ -3,6 +3,8 @@
 #   zone <TAB> map id <TAB> where the entrance is (wins over the zone the script works out)
 #   npc <TAB> creature entry <TAB> description of a boss (without one the window writes level and title)
 #   name <TAB> map id <TAB> name to show;  level <TAB> map id <TAB> min-max (first difficulty)
+#   encounter <TAB> map id <TAB> boss name <TAB> description (bosses with no creature, like a council or an event)
+#   boss <TAB> map id <TAB> creature entries, comma separated, in fight order (for maps the script can't find the bosses of)
 # Classic
 map	389	Ragefire Chasm is a network of volcanic caves beneath Orgrimmar, where the Searing Blade cult and its troggs plot against the Horde from the city's own foundations.
 zone	389	Orgrimmar
@@ -175,7 +177,45 @@ map	1008	Mogu'shan Vaults in Kun-Lai Summit, where the mogu's ancient emperors a
 zone	1008	Kun-Lai Summit
 map	1136	The Siege of Orgrimmar: Garrosh Hellscream has used the heart of Y'Shaarj. Take the city back from him.
 zone	1136	Vale of Eternal Blossoms
-# Boss descriptions (hand-checked sample: Ragefire Chasm, the Deadmines, Molten Core, Karazhan, Naxxramas)
+# Lost Lands (mod-temucraft-lostlands). Scarlet Citadel (806) and the Secret Laboratory (809) have no creatures yet.
+map	800	Karazhan Crypt lies under Medivh's tower. The dead of the tower's long history do not rest here, and an archlich rules the tombs.
+zone	800	Deadwind Pass
+boss	800	1203299,1203308,1203296,1203502,1203295
+map	802	Crescent Grove, a moonlit grove gone wrong. Its druids and keepers have fallen to a dark power, and demons hide among the trees.
+zone	802	Ashenvale
+boss	802	1203389,1203391,1203390,1203393,1203392
+map	805	Lower Karazhan Halls: the servants' halls, stables and cellars of Karazhan, where Moroes still runs the house for a master long gone.
+zone	805	Deadwind Pass
+boss	805	1201713,1201615,1201618,1201617,1201619
+map	807	The Emerald Sanctum, a corner of the Emerald Dream taken by nightmare. A green dragon has woken in it with a mind of his own.
+zone	807	Hyjal
+boss	807	1201144,1201145
+map	808	Hateforge Quarry, a Dark Iron dig site where the dwarves build war machines and the Twilight's Hammer works in the deep.
+zone	808	Burning Steppes
+boss	808	1201132,1201133,1201225,1201131,1201134
+map	813	Winter Veil Vale, a snowy valley of Winter Veil cheer. Something there is less friendly than it looks.
+boss	813	1200232
+map	814	The upper Tower of Karazhan, where Medivh's magic still bends time and space, and the Burning Legion tries to break through.
+zone	814	Deadwind Pass
+boss	814	1202327,1202334,1202339,1202346,1200648,1200662,1200672,1200642
+map	815	Gilneas City behind the Greymane Wall. The kingdom shut itself away, and now its nobles fight over the throne while worgen roam the streets.
+zone	815	Gilneas
+boss	815	1201807,1201808,1201809,1201810,1201811,1201993,1201806
+map	816	Dragonmaw Retreat, the caves where the last of the Dragonmaw clan and their Dark Iron allies hide with a captive red dragon.
+zone	816	Wetlands
+boss	816	1202443,1204011,1204012,1204016,1204014,1204013,1204015,1202424,1204017,1202423
+map	818	The Stormwrought Ruins, a drowned castle and its grounds, cursed by a storm. Its old masters and the creatures of the deep still walk its halls.
+zone	818	Balor
+boss	818	1204491,1204490,1204492,1204495,1204494,1204493,1204595,1204607,1204604,1204608,1204613
+map	819	Timbermaw Hold, the furbolgs' home under the mountains, now poisoned by a rot that drives the tribe mad.
+zone	819	Felwood
+boss	819	1204876,1204877,1204881,1204879,1203667,1204886
+map	820	Windhorn Canyon, home of the Windhorn tauren, taken over by the Blackwind and their Grimtotem friends.
+boss	820	1204720,1204721,1204725,1204726,1204722,1204723,1204724
+map	822	Frostmane Hollow, the ice caves of the Frostmane trolls under Dun Morogh, where their chieftain gathers his warriors.
+zone	822	Dun Morogh
+boss	822	1205065,1205069,1205066,1205067
+# Boss descriptions
 npc	11517	The troggs of Ragefire Chasm follow Oggleflint, the largest of them, who lurks at the entrance.
 npc	11518	A warlock of the Searing Blade, Jergosh calls on curses and fire to defend the cult's caverns.
 npc	11519	Bazzalan leads the Searing Blade and plots against Thrall from beneath Orgrimmar.
@@ -222,3 +262,525 @@ npc	15932	Gluth, a giant plague hound, feasts on zombies to heal himself and dec
 npc	15928	Thaddius, an abomination made from tortured souls, charges his foes with positive and negative polarity.
 npc	15989	Sapphiron, the frost wyrm, freezes his foes in ice blocks and breathes frost on them.
 npc	15990	Kel'Thuzad, the lich who rules Naxxramas for the Lich King, summons his minions from the walls before he fights.
+npc	3671	A druid of the Fang who turned to the nightmare. She puts foes to sleep and calls lightning, and heals herself when hurt.
+npc	3669	A druid of the Fang who takes the shape of a great serpent. His bite is poisonous and his sleep spell stops healers.
+npc	3653	A huge old turtle that lives in the caverns' pools. Slow, but his shell takes a lot of punishment.
+npc	3670	A druid of the Fang who guards the upper caves. He mixes lightning bolts with a thunderclap that slows nearby foes.
+npc	3674	A thunder lizard twisted by the nightmare. Its lightning jumps from one foe to the next.
+npc	3673	The leader of the Druids of the Fang. He dreams of ruling the caverns and fights with lightning, sleep and healing.
+npc	5775	A plant creature grown fat on the nightmare's energy. Its vines grab and hold anyone who comes close.
+npc	3654	The beast of the nightmare that troubles Naralex. He drives foes mad with terror and strikes with thunder.
+npc	3914	The worgen jailer of Shadowfang Keep. He drains the life of his foes to keep himself going.
+npc	3886	The keep's butcher. He hacks at foes with his cleaver and feeds on their pain.
+npc	3887	A Gilnean noble, cursed and bound to the keep after death. He hides his foes in a veil of shadow that weakens their attacks.
+npc	4278	A paladin of the Scourge who still remembers his old prayers. He stuns with the hammer of justice and heals himself behind a divine shield.
+npc	4279	A blind worgen who hunts by sound and smell. His howl drives him into a rage.
+npc	4274	Arugal's great wolf. Its toxic bite poisons foes over time.
+npc	3927	Arugal's master of wolves. He calls worgen and worgs to help him fight.
+npc	4275	The mad archmage who brought the worgen to Gilneas. He curses foes, blasts them with void bolts and blinks around the room.
+npc	4887	A giant turtle that lives in the flooded halls. It tramples whoever stands in front of it.
+npc	4831	A naga sea witch of Lady Vashj. She shoots, freezes foes in place and slows them while her lightning arcs between them.
+npc	6243	The leader of the murlocs in the temple. He throws nets to pin foes down.
+npc	12902	A Twilight's Hammer shaman. He shields himself with lightning and throws bolts at range.
+npc	4830	A giant shark that swims the deep waters of the temple. It strikes hard and fast.
+npc	4832	The Twilight's Hammer leader who serves the Old God in the temple. He puts foes to sleep and blasts their minds.
+npc	4829	The great hydra guardian of the temple's lowest pool. It spits poison clouds and grows angrier as the fight goes on.
+npc	1696	A brutal prisoner of the Stockade. He fights with two weapons and flies into a rage when hurt.
+npc	1666	A Dark Iron dwarf who fights behind his shield and slams it into his foes.
+npc	1717	An ogre prisoner. He calls lightning that jumps between foes and gets faster with bloodlust.
+npc	1663	A human prisoner of the Stockade. His shouts send foes running in fear.
+npc	1716	The Defias leader inside the Stockade, planning the prison riot. He throws smoke bombs and fights with two weapons.
+npc	6168	A quilboar shaman of the kraul. He throws lightning bolts.
+npc	4424	A prophet of the Death's Head cult. He calls the spirits of boars to fight for him.
+npc	4420	The leader of the quilboar warriors. He rallies his allies with his shout and slows foes with a thunderclap.
+npc	4422	A huge boar empowered by the quilboar's dark rites. It rampages through foes and enrages as it takes damage.
+npc	4421	The old crone who leads the Razorfen. She throws chain bolts, drains mana and heals her allies.
+npc	4428	A captain of the Death's Head cult. He shoots shadow bolts and can take control of a foe's mind.
+npc	7361	A trogg leader who helped drive the gnomes out. He brings his chomper along.
+npc	7079	A living ooze of radioactive waste. It sprays toxic slime that eats armor.
+npc	6235	A defense robot of Gnomeregan gone wrong. Its electric shocks jump between foes.
+npc	6229	A crowd control robot. It smashes everything in front of it and tramples foes nearby.
+npc	7800	The gnome who betrayed Gnomeregan to the troggs and its radiation. He knocks foes away and calls on his machines.
+npc	3983	A Scarlet torturer. He puts the worst pain into his prisoners and his foes alike.
+npc	4543	A Scarlet mage who is secretly undead. He mixes fire and shadow magic.
+npc	3974	The Scarlet houndmaster. He fights with his dogs at his side and gets faster with bloodlust.
+npc	6487	The keeper of the Scarlet library. He polymorphs and silences foes, then hides in a bubble and blows up the room.
+npc	3975	The Scarlet Champion. He charges in, then spins his axe in a whirlwind that hits everyone near him.
+npc	4542	The high inquisitor before Whitemane, now a corpse. He curses and shields himself.
+npc	3977	The leader of the Scarlet Cathedral with Mograine. She heals him, puts foes to deep sleep and can raise him from death.
+npc	7355	A giant spider that comes out of the walls when the gong rings. It curses and poisons foes and webs them in place.
+npc	7357	A quilboar fire mage of the Scourge. He throws fireballs and burns nearby foes with fire novas.
+npc	8567	A bloated quilboar of the Scourge. It spreads a cloud of disease and goes into a frenzy when hurt.
+npc	7358	The lich who leads the Scourge in Razorfen Downs. He freezes foes and calls frost spectres to his aid.
+npc	6910	A shaman who hunts the excavation for treasure. He throws lightning.
+npc	6906	Three dwarf explorers, Baelog, Eric and Olaf, who got trapped in Uldaman. They fight together.
+npc	7228	The stone keeper of the vault. She smashes and knocks foes away, and her stomp stuns.
+npc	7206	A titan stone keeper. It calls sand storms that move through the room.
+npc	7291	A Dark Iron dwarf mage who hunts for the titans' secrets. He uses fire spells and flame shocks.
+npc	4854	The trogg chief of Uldaman. He shrinks foes, throws lightning and drops a tremor totem.
+npc	2748	The titan watcher who wakes when the vault is opened. He calls his earthen guardians and vault warders to fight.
+npc	13282	A slime creature born of the poisons in Maraudon. It splits off spawns and sprays toxic volleys.
+npc	12258	A huge lizard beast that cleaves and punctures armor.
+npc	12236	A satyr who leads the Maraudon satyrs. He blinks around the room and shoots at range.
+npc	12225	The cursed son of Zaetar. He calls on corrupted nature and tranquility that heals his allies.
+npc	12203	A massive earth elemental. He knocks foes away and calls landslides.
+npc	13601	A goblin who digs for Maraudon's treasure. He throws bombs and uses his dragon gun.
+npc	13596	A huge crocolisk in the waters of Maraudon. Its bite is deadly.
+npc	12201	The daughter of Therazane who corrupted Maraudon. She throws boulders and her gaze makes foes flee.
+npc	7795	A troll mage who draws on water and shadow. She heals and shoots shadow bolt volleys.
+npc	7273	A giant hydra that answers the gong. It freezes foes solid and slams the ground.
+npc	8127	The overseer of the basilisks. He calls totems and minions and heals with his ward.
+npc	7272	A troll of the temple who turns into a giant beetle when hurt. His plague drains health over time.
+npc	7271	A troll witch doctor who raises the dead from the graveyard. He heals and throws shadow bolt volleys.
+npc	7796	A troll who guards the temple steps. He charges in and slows foes.
+npc	7275	A shadow priest of the Sandfury trolls. He makes foes flee and heals his allies.
+npc	7267	The chieftain of the Sandfury trolls. He fights at the top of the pyramid with his warlord.
+npc	8580	The stone guardian of the idol. It slams the ground and sweeps foes away.
+npc	5710	A troll prophet who serves Hakkar. He hexes foes and heals the trolls around him.
+npc	5721	A green dragon who serves Eranikus. Its acid breath hits everyone in front of it.
+npc	5720	A green dragon who serves Eranikus. Its wings knock foes back.
+npc	5719	A green dragon who serves Eranikus. Its acid breath hits everyone in front of it.
+npc	5722	A green dragon who serves Eranikus. Its acid breath hits everyone in front of it.
+npc	8443	The avatar of the blood god, called into the temple by his trolls. He curses foes and drives them mad.
+npc	5709	The shade of the green dragon Eranikus, held in the temple by his nightmare. He puts foes to sleep and stomps the ground.
+npc	9018	The interrogator of the Detention Block. He drains mana and makes foes flee in fear.
+npc	9025	An earth elemental of the Black Forge. He uses flame and earth shocks and makes the ground shake.
+npc	9319	The master of the Dark Iron hounds. He shouts to weaken foes.
+npc	10096	The Ring of Law, the arena of the Dark Irons. You fight one of their champions in front of the crowd.
+npc	9024	A Dark Iron fire priest. He drops scorching totems and shields himself from fire.
+npc	9017	The fire lord of the Black Forge. He curses foes, blasts them with fire storms and fiery bursts.
+npc	9041	The warder of the Dark Iron vault. He uses frost novas and frostbolts.
+npc	9056	The chief architect of the Dark Irons. He uses holy strikes and heals himself.
+npc	9016	A huge fire giant. He sprays magma on foes around him.
+npc	9033	The commander of the Dark Iron army. He cleaves and calls for help when weakened.
+npc	8983	The master of the golems. He shields himself with lightning and calls his golems to fight.
+npc	9537	A drunk Dark Iron who breathes fire when drunk enough. He enrages and hits hard.
+npc	9502	A huge iron golem who works as a bouncer at the Grim Guzzler. He uses fire and thunderclaps.
+npc	9543	A goblin bartender of the Grim Guzzler. He gouges and hamstrings foes.
+npc	9499	The brewmaster of the Grim Guzzler. He curses and uses shadow spells.
+npc	9156	A fire elemental who serves Ragnaros. He calls burning spirits.
+npc	9035	The seven dwarf spirits who guard the Dark Iron treasure. They come one at a time.
+npc	9938	A giant of molten rock who guards the throne room. He stomps the ground and bursts into flames.
+npc	9019	The emperor of the Dark Iron dwarves, under Ragnaros's control. He calls on the avatar of flame and the hand of Thaurissan.
+npc	11490	A satyr who uses demonic magic. He sacrifices one foe and causes pain to the rest.
+npc	13280	A water elemental that submerges and calls hydrolings.
+npc	14327	An elf caster who channels void energy. She curses foes and throws shadow bolt volleys.
+npc	11492	A satyr who leads Dire Maul East. He changes into different animals.
+npc	11489	A treant corrupted by fel energy. He grabs foes with vines and tramples them.
+npc	11488	A night elf hunter who serves the Shen'dralar. She uses traps, volleys and aimed shots.
+npc	11487	A night elf shadow priest. He uses shadow word: pain, mind flay and can take control of a foe.
+npc	11496	A demon kept prisoner by the Shen'dralar. He bites, tramples and calls eyes and portals.
+npc	11486	The ruler of the Shen'dralar elves. He spins in whirlwinds and counters spells.
+npc	14326	An ogre guard of Dire Maul North. He hits with his shield and charges.
+npc	14322	A drunk ogre who throws booze and stomps the ground.
+npc	14321	An ogre guard. He charges and knocks foes with his shield.
+npc	14323	An ogre guard. He knocks out foes and charges with his shield.
+npc	14325	The ogre captain. He uses mortal cleave and calls reavers to fight.
+npc	14324	An ogre mage who watches the court. He uses fire, frost and arcane magic.
+npc	11501	The king of the Gordok ogres. He charges, stomps the ground and uses mortal strikes.
+npc	9196	The ogre leader of Lower Blackrock Spire. He knocks foes away and goes into a frenzy.
+npc	9236	A troll shadow hunter. She hexes and curses her foes.
+npc	9237	A troll war master. He throws axes and uses mortal strikes.
+npc	10596	The broodmother of the spire's spiders. She crystallizes foes and calls her spiderlings.
+npc	10584	An ogre who leads the worgs of the spire. His roar scares foes.
+npc	9736	The Bloodaxe quartermaster. He throws nets and shoots at range.
+npc	10220	A huge worg who leads the spire's pack. She rends foes.
+npc	10268	A worg that feeds on slaves. Its bite is deadly.
+npc	9568	The orc overlord of Lower Blackrock Spire. He knocks foes away and cleaves.
+npc	9816	A fire elemental held in chains in the spire. Once free he uses fire novas and pyroblasts.
+npc	10264	A black dragonspawn who guards the rookery. He stomps the ground and hatches eggs.
+npc	10429	The warchief of the Dark Horde, riding his dragon Gyth. He spins in whirlwinds and uses mortal strikes.
+npc	10430	A huge beast of the spire. It charges and breathes fire.
+npc	10363	The general of the black dragonflight in Upper Blackrock Spire. He casts conflagration and flamestrikes.
+npc	10506	A gargoyle herald of the Scourge. He swoops, disarms foes and controls their minds.
+npc	10503	A necromancer of House Barov. She calls illusions of herself to confuse foes.
+npc	11622	A giant bone construct of Scholomance. He knocks foes away and stomps the ground.
+npc	10433	A death knight who serves the Scourge. He uses shadow bolt volleys and cleaves.
+npc	10432	A student of Scholomance who studies fire. He uses flamestrikes and blast waves.
+npc	10508	A lich who teaches frost magic. He freezes foes and uses frostbolt volleys.
+npc	10505	An instructor of Scholomance. She heals her students, corrupts foes and slows them.
+npc	11261	The butcher of Scholomance. He rends foes and goes into a frenzy.
+npc	10901	A lorekeeper of the Scourge. He uses acid and diseases.
+npc	10507	A huge creature of Scholomance. It cleaves and knocks foes away.
+npc	10504	The lord of House Barov, now undead. He drains life and immolates foes.
+npc	10502	The lady of House Barov, now a banshee. She silences, fears and curses foes.
+npc	1853	The headmaster of Scholomance. He teleports foes into other rooms and curses them.
+npc	10558	A bard of Stratholme, now undead. He sings lullabies and shoots arrows.
+npc	10808	A cruel ghoul. He rends with his claws and enrages.
+npc	10997	A Scarlet cannon master. He knocks foes away and calls riflemen.
+npc	11032	A Scarlet paladin. He smashes the ground and heals himself.
+npc	10811	A Scarlet archivist. He uses fire and burning winds.
+npc	10813	The dreadlord who rules the Scarlet Crusade in secret. He controls minds and puts foes to sleep.
+npc	10516	A ghost of the dead of Stratholme. He freezes foes.
+npc	10436	A banshee who possesses her foes. She curses and silences them.
+npc	10437	A crypt lord of the Scourge in the ziggurat. He webs foes in place and calls swarms of scarabs.
+npc	10438	A lich of the Scourge. He drains life and mana and locks foes in tombs of ice.
+npc	10435	The undead magistrate of Stratholme. He pummels groups of foes and turns into a monster when the fight goes badly.
+npc	10439	A huge abomination who guards the slaughterhouse. He tramples foes and knocks them out.
+npc	10440	The death knight who rules Stratholme for the Lich King. He cleaves, uses mortal strikes and raises the dead around him.
+npc	15263	The silithid prophet of the qiraji. He copies himself into images and takes control of foes' minds.
+npc	15544	Three royal qiraji: Lord Kri, Princess Yauj and Vem. They fight together, and the last one alive grows stronger.
+npc	15516	The qiraji battleguard. She and her royal guards spin in whirlwinds through the room.
+npc	15510	A huge silithid who calls sand worms to help him. His blows leave mortal wounds that stop healing.
+npc	15299	A giant ooze of poison. Frost slows him until he freezes, then he shatters into globs that try to rejoin him.
+npc	15509	A giant wasp princess. Her sting puts foes to sleep and her poison spreads when the sting wears off.
+npc	15275	The twin emperors Vek'lor and Vek'nilash. One fights with magic, the other with blades, and they heal each other when close together.
+npc	15517	A giant sand worm. He sweeps foes away, blasts sand and burrows to come up somewhere else.
+npc	15727	The Old God imprisoned under Ahn'Qiraj. His eye blasts foes with beams, then his body pulls them into his stomach.
+npc	12435	The black dragon kept in Nefarian's egg room. A foe must control the orb to stop him while the eggs are destroyed.
+npc	13020	A red dragon corrupted by Nefarian. He burns foes and gives them burning adrenaline that makes them stronger until it kills them.
+npc	12017	The black dragonkin who guards the suppression room. He knocks foes away and uses blast waves and mortal strikes.
+npc	11983	A black drake of Nefarian. Its flame buffet stacks on the tank and its shadow flame burns everyone in front of it.
+npc	14601	A black drake of Nefarian. Its shadow heals it from the foes it hits.
+npc	11981	A black drake of Nefarian. It goes into a frenzy that must be calmed fast.
+npc	14020	A two headed dragon made by Nefarian from all the dragonflights. He uses random breaths and gives foes brood afflictions.
+npc	11583	The son of Deathwing and lord of Blackwing Lair. He calls drakonid of every color and puts class curses on foes.
+npc	15348	A giant silithid who guards the ruins' gate. He leaves mortal wounds and drops sand traps.
+npc	15341	The qiraji general who fought the night elves long ago. He leads waves of soldiers, then joins the fight himself.
+npc	15340	A creature of pure mana. He drains foes' mana, turns to stone to call mana fiends, then bursts with arcane power.
+npc	15370	A giant silithid who chases one foe at a time. Breaking his eggs near him hurts him.
+npc	15369	A giant wasp hunter. She flies above the room and stings foes, then lands when she is weakened.
+npc	15339	The qiraji general who has never been wounded. He is weak only near the crystals of the ruins, and storms and wind fill the room.
+npc	14507	The high priest of the snake god. He heals himself, then takes snake form and fills the room with poison clouds.
+npc	14510	The high priestess of the spider god. She drains life, webs foes and becomes a giant spider.
+npc	11382	The champion of the Gurubashi, riding his raptor Ohgan. His gaze punishes foes who move, and he gets stronger with every kill.
+npc	15083	The Edge of Madness, where one of four trolls is called up. Each one uses different spells, like sleep, burns and nightmares.
+npc	14509	The high priest of the tiger god. He fights with his zealots, then rises again in tiger form.
+npc	15114	A giant hydra fished up from the waters of Zul'Gurub. It breathes frost and calls geysers.
+npc	14515	The high priestess of the panther god. She marks foes for her panthers and hides in the shadows.
+npc	11380	The witch doctor of the Gurubashi. He hexes foes, calls totems that control minds and sends foes to the spirit world.
+npc	14834	The blood god of the Gurubashi. He drains the blood of his foes and spreads corrupted blood.
+npc	14517	The high priestess of the bat god. She flies, screams and drains blood from foes, then calls bats to bomb the room.
+npc	10184	The black dragon broodmother in her lair. She breathes fire, flies up to rain fireballs, and her roar sends foes running.
+npc	17306	The orc who guards the walls of the ramparts. He surges at foes and leaves mortal wounds.
+npc	17308	A demon lord of the citadel. He calls fel hounds and puts an aura on one foe that hurts everyone near him.
+npc	17537	The herald of the fel orcs, with his dragon Nazan. He fights on foot while the dragon burns the ground from above.
+npc	17381	The fel orc who makes the Blood Furnace's potions. He throws exploding beakers and can take control of a foe.
+npc	17380	A giant creature of slime and poison. It breathes poison clouds and sprays slime.
+npc	17377	The orc warlock who leads the Blood Furnace. He casts burning novas and shadow bolt volleys.
+npc	17941	A broken draenei shaman who sides with the naga. He drops totems that heal him and hurt his foes.
+npc	17991	A giant crab beast. It pins foes with moss and leaves wounds that drain life.
+npc	17942	A huge bog lord of the marsh. It sprays acid and poison bolts.
+npc	17770	A giant mushroom creature. It grows bigger and spreads poison spores.
+npc	18105	A hydra of the Underbog. It breathes and spits acid and sweeps with its tail.
+npc	17826	The naga leader of the Underbog. He shoots, sets traps and fights with his pet bear.
+npc	17882	A giant bog creature full of lightning. It pulls foes to it and lifts them into the air.
+npc	18341	A void creature in the Mana-Tombs. It casts dark shells that hurt foes who attack it.
+npc	18343	A stone giant of the Mana-Tombs. It locks foes in crystal prisons and shakes the ground.
+npc	22930	A void hound of Shaffar, called with a key. He stomps and breathes fire and frost.
+npc	18344	The ethereal prince who looted the Mana-Tombs. He blinks around the room and calls ethereal beacons.
+npc	18371	A huge spider who guards the crypts. It stops magic and attracts foes to it.
+npc	18373	The draenei leader of the Auchenai Crypts. He steals souls and calls an avatar of the martyred.
+npc	18472	An arakkoa caster of the Sethekk. He calls elementals and uses shocks of every school.
+npc	18473	The talon king of the Sethekk. He blinks around the room and explodes with arcane magic.
+npc	23035	A raven god of the arakkoa, called up with a ritual. He calls birds and sends foes to sleep with his screech.
+npc	17848	The commander of Durnholde. He spins in whirlwinds and shoots exploding shots.
+npc	17862	A paladin of Durnholde. He heals himself, stuns foes and stands in consecration.
+npc	18096	A bronze dragon of the Infinite dragonflight who tries to stop Thrall's escape. His breath slows foes.
+npc	18731	The ambassador of the Shadow Council. He fears foes and spits acid.
+npc	18667	A demon who drives foes mad. He makes them attack each other and stomps the ground.
+npc	18732	A Shadow Council warlock. He draws foes to him and covers the room in shadow.
+npc	18708	A creature of pure sound held deep in the Shadow Labyrinth. He blasts foes with sonic waves and pulls them in.
+npc	17797	A naga sea witch. She calls lightning clouds and blows foes away with winds.
+npc	17796	A goblin mechanic of the naga. He shrinks foes and calls his machines.
+npc	17798	The naga warlord who runs the Steamvault. He grows stronger from the tanks around him and impales foes.
+npc	16807	The orc warlock who leads the Shattered Halls. He spins in shadows and makes the floor burst.
+npc	16809	A two headed ogre. His heads argue as he fights, and he uses thunderclaps and blast waves.
+npc	16808	The warchief of the Shattered Hand orcs. His blade dance hits many foes at once.
+npc	20923	A blood guard of the Shattered Hand. He cleaves and his archers shoot flame arrows.
+npc	24723	A blood elf addicted to fel magic. He drains mana from crystals and explodes with fel energy.
+npc	24744	A creature of pure arcane power. He shoots arcane shocks and calls bolts of pure energy.
+npc	24560	A blood elf priestess with her friends. She heals and shields them while they fight.
+npc	24664	The lord of the blood elves, now full of fel magic. He calls a phoenix, throws pyroblasts and lifts foes into the air.
+npc	17879	A dragon of the Infinite flight who tries to stop Medivh's portal. He blasts foes with arcane magic.
+npc	17880	A dragon of the Infinite flight. He speeds up and reflects spells.
+npc	17881	The leader of the Infinite dragons at the Black Morass. He stops time and enrages.
+npc	20870	A void creature freed from the Arcatraz. He uses void zones and seeds of corruption.
+npc	20885	A doomsayer of the Arcatraz. She spins in whirlwinds and heals herself.
+npc	20886	A demon of the Arcatraz. He burns foes and knocks them away.
+npc	20912	The leader of the Arcatraz's prisoners, who wants to free the demons. He controls minds and splits himself.
+npc	17976	A blood elf commander of the Botanica. She blasts foes with arcane magic.
+npc	17975	The blood elf botanist. He plants seedlings and heals with tranquility in tree form.
+npc	17978	A demon who tends the Botanica's plants. He sacrifices foes and uses hellfire.
+npc	17980	A creature of plants. It changes the magic it is immune to and calls thorny plants.
+npc	17977	A huge treant made of warped plants. He stomps the ground and calls saplings that heal him.
+npc	19219	A machine lord of the Mechanar. He shifts his shield to reflect damage or magic, and drops bombs.
+npc	19221	A blood elf nethermancer. She breathes fire and calls infernos.
+npc	19220	The blood elf who runs the Mechanar. He calls nether wraiths and taps foes' mana.
+npc	22887	A naga warlord of Illidan. He throws spines into foes and shields himself with water.
+npc	22898	A giant infernal. He chases foes and calls volcanic eruptions.
+npc	22841	The shade of Akama, held prisoner. Fight off the Ashtongue while Akama breaks the chains.
+npc	22871	A death knight who wants revenge on Illidan's enemies. He shades foes and sends them as spirits to fight his constructs.
+npc	22948	A huge fel orc. He spits acid and boils his foes' blood.
+npc	23420	The Reliquary of Souls, which holds three parts of a broken soul: suffering, desire and anger.
+npc	22947	A shivarra who uses beams and auras of every school. She can drag foes together.
+npc	23426	The four lords of Illidan's council. They fight together and share their health.
+npc	22917	The Betrayer, lord of Outland. He fights with two glaives, flies, throws fire and turns into a demon.
+npc	21216	A water elemental that changes between water and poison. Its marks grow stronger as the fight goes on.
+npc	21217	A giant fish beast fished up from the pool. It sprays water in a circle and spins.
+npc	21215	A blood elf demon hunter who turns into a demon. He spins in whirlwinds and whispers to foes' minds.
+npc	21214	A naga fathom lord. His guards give him their power when they fall.
+npc	21213	A huge sea giant. He sends foes into watery graves and calls murlocs.
+npc	21212	The naga matron of Serpentshrine Cavern. She shoots lightning and calls her servants.
+npc	18831	The lord of the ogres in Gruul's Lair, with his council of four ogres. He spins in whirlwinds and charges foes.
+npc	19044	The Dragonkiller, lord of the gronn. He grows stronger, shatters foes he has turned to stone and slams the ground.
+npc	17257	The pit lord held prisoner under Hellfire Citadel. He blasts foes with novas, and debris falls from the ceiling.
+npc	19514	The phoenix god of Tempest Keep. She rains flame quills and comes back from her ashes.
+npc	19516	A huge machine of the blood elves. It pounds the ground and throws arcane orbs.
+npc	18805	The blood elf astromancer. She shoots arcane missiles, and her wrath hurts the foes near the one it hits.
+npc	19622	The lord of the blood elves. His advisors fight first, then he calls a phoenix and lifts foes into the air.
+npc	17767	A lich of the Scourge. He freezes foes and covers the ground with death and decay.
+npc	17808	A dreadlord of the Scourge. He calls carrion swarms and infernals.
+npc	17888	A doom guard of the Legion. His mark drains mana from foes.
+npc	17842	A pit lord of the Legion. He calls rain of fire and dooms foes.
+npc	17968	The Burning Legion's lord who attacks the World Tree. He throws fire and grips foes with his power.
+npc	24892	A blue dragon taken by a demon. Fight him in our world while others fight the demon in the spectral realm.
+npc	24882	A huge pit lord who guards the Sunwell. He burns foes with his meteor slash.
+npc	25038	A red dragon raised by the Scourge. She breathes noxious fumes and traps foes.
+npc	25165	The eredar twins Sacrolash and Alythess. One uses shadow, the other fire.
+npc	25840	A naaru drained of its light. He calls void sentinels and black holes, then turns into a void god.
+npc	25315	The Deceiver, a lord of the Burning Legion. He calls fire blooms, legion lightning and darkness of a thousand souls.
+npc	23574	The eagle avatar of the Amani. He calls storms and lifts foes into the air.
+npc	23576	The bear avatar of the Amani. He changes between troll and bear forms.
+npc	23578	The dragonhawk avatar of the Amani. He breathes fire and hatches his eggs.
+npc	23577	The lynx avatar of the Amani. He splits into troll and lynx, and calls totems.
+npc	24239	The hex lord of the Amani. He drains the power of his foes to use their class spells.
+npc	23863	The warlord of the Amani trolls. He takes the forms of the animal gods one by one.
+npc	23953	A San'layn prince of the Scourge. He locks foes in frost tombs and raises skeletons.
+npc	24201	Two vrykul, Skarvold and Dalronn. When one falls, he comes back as a ghost.
+npc	23954	The vrykul champion of Utgarde Keep. He falls, then comes back as an undead to fight again.
+npc	26731	A blue dragonflight mage. She splits into copies of herself and pulls foes with gravity wells.
+npc	26796	A frozen soldier of the Alliance or the Horde, left in the Nexus. He charges, shouts and spins in a whirlwind.
+npc	26763	A creature of chaotic magic. He opens rifts that spill out arcane creatures, and shields himself with them.
+npc	26794	A crystal ancient twisted by blue magic. He sends crystal spikes out of the ground and reflects spells.
+npc	26723	A red dragon held prisoner by Malygos and turned against her will. Her breath crystallizes foes, and the cold hurts anyone who stands still.
+npc	28684	The nerubian who guards the gate of Azjol-Nerub. He flays minds, curses foes with fatigue and calls swarms.
+npc	28921	A giant nerubian spider who climbs up from the depths. She spits acid clouds and pulls foes into her webs.
+npc	29120	The fallen king of Azjol-Nerub, now a crypt lord of the Scourge. He burrows, impales foes and drains them with his swarm.
+npc	29309	A giant nerubian elder who guards the brood. He calls swarmers and spreads plague.
+npc	29308	A San'layn prince who serves the Old God's herald. He throws flame spheres and drinks the blood of a foe.
+npc	29310	A twilight cultist who calls on the Old Gods. She uses lightning and sacrifices her followers to grow stronger.
+npc	29311	The herald of the Old God Yogg-Saron. He sends foes into a world of madness where they must fight each other's shadows.
+npc	30258	A giant mushroom creature. It roots foes and spreads poison, and its mushrooms shrink those who touch them.
+npc	26630	A giant troll of the Drakkari. He eats corpses to grow stronger and makes them explode.
+npc	26631	A troll lich who calls his minions while hiding in a shield of magic. He throws blizzards and frostbolts.
+npc	27483	The king of the raptors of Drak'Tharon. His roar scares foes and he calls raptors to help.
+npc	29315	One of the prisoners of the Violet Hold, freed by the blue dragons. It could be any of six different foes.
+npc	29316	Another prisoner of the Violet Hold, freed by the blue dragons. It could be any of six different foes.
+npc	31134	A blue dragon who leads the attack on the Violet Hold. She drains mana and pulls foes to her.
+npc	29304	The high prophet of the snake god Sseratus. He calls snakes that wrap foes and casts poison novas.
+npc	29573	A huge stone colossus built by the Drakkari. When hurt, its elemental leaves it and fights on its own.
+npc	29305	The high prophet of the mammoth god Mam'toth. He turns into a mammoth and makes the ground shake.
+npc	29306	The high prophet of the rhino god Akali. He turns into a rhino and charges foes.
+npc	29932	A beast of the Drakkari, fed on troll magic. He bites and spits at foes.
+npc	27977	A stone creature of the Halls of Stone. He throws boulders and shatters foes he has turned to stone.
+npc	27975	A stone keeper made by the titans out of sorrow. Her storm of grief silences foes.
+npc	27978	The iron dwarf master of the halls. He calls lightning and sludge and pulls foes in with tethers.
+npc	28586	The iron dwarf general who guards the Halls of Lightning. He changes stances and uses a different set of attacks in each.
+npc	28587	The master of the iron forge. He forges golems that shatter when he stomps.
+npc	28546	A storm giant made of lightning. He breaks into sparks and puts static charges on foes.
+npc	28923	The titan keeper who serves Yogg-Saron. His lightning hits harder the closer foes stand to him.
+npc	38112	A captain of Arthas. He drives foes into despair and fills them with horror.
+npc	38113	Arthas's other captain. He covers the ground with corruption and makes foes share their suffering.
+npc	36494	The giant forgemaster of the pit. He throws saronite and forges new weapons as the fight goes on.
+npc	36476	The gnome Krick, riding his giant ick. Ick chases foes and spits toxic waste, while Krick throws poison and explosives.
+npc	36658	The death knight lord of the Pit of Saron, riding his frost wyrm Rimefang. He brands foes and smashes them.
+npc	26529	A huge abomination of the Scourge. He chains foes and spreads disease.
+npc	26530	A necromancer of the Scourge who steals flesh from foes and blows up his ghouls.
+npc	26532	A dragon of the Infinite flight who tries to change Stratholme's past. He stops and warps time.
+npc	36497	The godfather of souls. He corrupts souls and calls a soul storm around him.
+npc	36502	A creature made of tormented souls. It shows its faces and sends wailing souls at foes.
+npc	27654	The interrogator of the Oculus. He pulls foes in and drops unstable spheres.
+npc	27447	The blue dragonflight lord who guards the centrifuge cores. His beams strike the ground around foes.
+npc	27655	A blue dragonflight mage lord. He calls monsters from his menagerie and throws time bombs.
+npc	27656	The blue dragon who guards the Oculus. He shifts between planes and stops time.
+npc	26668	A vrykul hero raised by the Lich King as a val'kyr. She lifts foes into the air for a ritual sacrifice.
+npc	26687	A vrykul who keeps King Ymiron's beasts. He fights after his four beasts fall.
+npc	26693	A vrykul who rides the proto-drake Grauf. Use the harpoons to bring Grauf down.
+npc	26861	The vrykul king who sided with the Lich King. He calls the spirits of his ancestors.
+npc	36612	A giant bone creature who guards Icecrown Citadel. He impales foes with bone spikes and spins in a bone storm.
+npc	36855	A cultist of the Lich King. She hides behind a mana barrier and calls her followers.
+npc	37813	The son of Varok Saurfang, raised by the Lich King. He marks foes with blood and calls blood beasts.
+npc	36626	A huge plague abomination. He breathes in and out blight and drops gas spores.
+npc	36627	An abomination of slime. He sprays slime and spreads ooze infections.
+npc	36678	The Scourge's mad scientist. He throws malleable goo and mixes new potions.
+npc	37970	Three San'layn princes: Valanar, Keleseth and Taldaram. Only one of them takes damage at a time.
+npc	37955	The blood queen of the San'layn. Her bite makes foes vampires, and she flies into the air.
+npc	36853	The queen of the frost wyrms. She covers foes in frost and casts unchained magic.
+npc	36597	The Lich King, Arthas, at the Frozen Throne. He raises the dead, calls valkyr and covers the world in winter.
+npc	28859	The aspect of magic, who has declared war on all spellcasters. He breathes arcane fire and his storm hits everyone.
+npc	30452	A twilight drake of Sartharion. He hatches twilight eggs.
+npc	30449	A twilight drake of Sartharion. He calls disciples from the twilight realm.
+npc	30451	A twilight drake of Sartharion. He opens a portal to the twilight realm.
+npc	28860	The black dragon who guards the twilight eggs. He breathes fire, sends lava waves and calls his drakes.
+npc	39863	The twilight destroyer, sent by Deathwing. He fights in both the physical and twilight realms.
+npc	39751	A black dragonkin who guards the Ruby Sanctum. He brands foes and splits himself.
+npc	39747	A black dragon who guards the Ruby Sanctum. She breathes fire and marks foes with beacons.
+npc	39746	A black dragon general. He roars to scare foes and calls lava gouts.
+npc	34797	The beasts of Northrend: Gormok, the twin worms and Icehowl. They come one after the other.
+npc	34780	An eredar lord of the Burning Legion. He calls infernals and nether portals.
+npc	34496	The twin val'kyr Fjola and Eydis. One uses light, the other dark.
+npc	34564	The fallen king of Azjol-Nerub, raised again by the Lich King. He burrows and chases foes.
+npc	33113	A giant titan machine. Players drive vehicles to fight it.
+npc	33118	The furnace master of Ulduar. He calls iron constructs and pours slag on foes.
+npc	33186	A proto-dragon held by the dwarves. She breathes fire and attacks the dwarves' engineers.
+npc	33293	A deconstructor robot. It throws bombs and its heart can be broken.
+npc	32930	A giant stone golem with two arms that grab foes and fall. He breathes petrifying breath and shoots eye beams.
+npc	33515	A titan keeper's cat. She calls her sentinels and screeches.
+npc	33432	A gnome inventor who serves Yogg-Saron. He fights in his giant machine, which changes as the fight goes on.
+npc	33271	A faceless general who guards Yogg-Saron's prison. He casts shadow crashes and marks foes with darkness.
+npc	33288	The Old God imprisoned in Ulduar. He sends foes into his mind and drives them mad.
+npc	31125	A stone giant of the Vault of Archavon. He throws rock shards and leaps on foes.
+npc	33993	A stone giant of storms. He overcharges his minions and calls lightning.
+npc	35013	A stone giant of fire. He breathes fire and strikes with meteor fists.
+npc	38433	A stone giant of ice. He freezes the ground and sends frozen orbs.
+npc	1205065	A Frostmane troll seer. She calls blizzards and frostbolts.
+npc	1205069	A Frostmane cat. Her glacial roar chills foes.
+npc	1205066	A Frostmane shaman of ice. He freezes foes in place and shoots frostbolts.
+npc	1205067	The chief of the Frostmane trolls. He leads his warriors from the back of the hollow.
+npc	1204720	A storm spirit of the canyon. It calls lightning clouds and flaps its wings to push foes back.
+npc	1204721	The master of the hunt for the Blackwind tauren. He throws nets and stomps the ground with his kodo.
+npc	1204725	An ambassador of the Blackwind. He calls chain lightning and gusts of wind.
+npc	1204726	The master of arms of the Blackwind. He cleaves and stomps the ground.
+npc	1204722	A tauren bonespeaker who talks to the dead.
+npc	1204723	The prophet of the Deathtotem tauren. He curses foes and wails.
+npc	1204724	The chieftain of the Blackwind tauren. He charges and calls the flame of Shalk.
+npc	1202443	A huge worg of the Dragonmaw.
+npc	1204011	A giant cavern spider who poisons foes and withers them.
+npc	1204012	A master of webs. He stings foes and spreads poison clouds.
+npc	1204016	A Dark Iron fire priest. He lashes foes with flames.
+npc	1204014	A Dark Iron smith who works for the Dragonmaw.
+npc	1204013	A huge earth golem. He hardens his skin and smashes the ground.
+npc	1204015	A Dragonmaw overlord. He tears foes' armor and slows them with a thunderclap.
+npc	1202424	An old Dragonmaw shaman. He calls totems and lightning.
+npc	1204017	A red dragon held captive by the Dragonmaw.
+npc	1202423	The mad chieftain of the Dragonmaw clan. He leads the last of the clan from the retreat.
+npc	1203389	The keeper of the grove's trees. He knocks foes away and heals himself.
+npc	1203391	A druid keeper of Crescent Grove. He roots foes and heals with regrowth.
+npc	1203390	The high priestess of the grove, now a servant of shadows. She throws shadow bolts.
+npc	1203393	A demon who deceives the druids. He poisons foes and hits many of them at once.
+npc	1203392	The demon master of the grove. He cleaves, throws shadow bolts and calls flamestrikes.
+npc	1204491	A broken orc shaman, cursed along with the ruins.
+npc	1204490	A huge, hungry beast of the ruins. It hits hard and keeps eating.
+npc	1204492	The last duke of the castle, still holding court among the ruins.
+npc	1204495	The castle's librarian, who guards its old books even in death.
+npc	1204494	A chieftain who calls on the storm that wrecked the castle.
+npc	1204493	A death lord risen from the drowned ships. He leads the dead of the tide.
+npc	1204595	A naga subjugator who keeps the creatures of the deep under his control.
+npc	1204607	A giant fungus creature that grows in the flooded halls.
+npc	1204604	An ancient beast of the deep, older than the castle itself.
+npc	1204608	A demon lady who tempts and torments her foes.
+npc	1204613	The restless remains of the castle's innocent victims. They spread noxious clouds and diseased slime.
+npc	1201807	A worgen hunter of Gilneas. He throws nets and blasts foes with fire.
+npc	1201808	The leader of a worgen pack. His howl scares foes and he throws shadow bolts.
+npc	1201809	A judge of Gilneas who mixes holy and fire magic. He blasts foes with waves and smites them.
+npc	1201810	A Gilnean rogue who works for the nobles. He makes foes bleed.
+npc	1201811	The marshal of the Gilneas guard. He tears armor and burns foes with holy fire.
+npc	1201993	The horsemaster of the royal stables. He pierces armor.
+npc	1201806	The king of Gilneas, who closed the Greymane Wall. He drains life and uses mortal strikes.
+npc	1201132	The Dark Iron foreman of the quarry, who drives the workers hard.
+npc	1201133	A gnome engineer who builds war machines for the Dark Irons.
+npc	1201225	A creature of toxic sludge from the quarry's waste. It throws poison bolt volleys.
+npc	1201131	A huge war machine built in the quarry.
+npc	1201134	A Twilight's Hammer leader who calls on the Old Gods in the deepest part of the quarry.
+npc	1203299	A giant bone creature of the crypt. He cleaves, stomps and knocks foes away.
+npc	1203308	A giant spider of the crypt. She sprays webs and her poison paralyzes foes.
+npc	1203296	A huge ghoul that feeds on corpses. It spits acid and sweeps foes away.
+npc	1203502	The undead captain of the crypt's guard. He curses foes.
+npc	1203295	The archlich who rules the Karazhan Crypt. He freezes foes in place.
+npc	1200232	Greatfather Winter's pet. Cute at first sight, but strong.
+npc	43873	A giant air serpent. He blows wind that helps or hurts, and breathes chilling breath.
+npc	43875	The caliph of zephyrs. He makes a grounding field, the only safe place from his storm.
+npc	43878	A vizier of air. He calls tempests and spins storms around him.
+npc	43778	A giant reaper robot. It harvests foes and overheats with a molten shield.
+npc	47162	The ogre foreman of the Deadmines. He uses fire and frost, then fills the room with blossoms.
+npc	47296	A goblin who rides on an ogre's back. He throws bombs and sticks them to foes.
+npc	47626	A pirate worgen. He hides in the fog and drinks the blood of foes.
+npc	39378	A titan construct of the sun. He leaps into flames and calls sun orbs and meteors.
+npc	39425	The guardian of the temple. He shields himself with light while foes turn off the beacons.
+npc	39428	A creature of earth. He smashes, throws flames and hides in a sandstorm.
+npc	39731	A titan construct of life. She grows plants that heal and withers foes.
+npc	43612	The high prophet of the tol'vir. He calls plagues and sends foes to the realm of shadows.
+npc	43614	A giant crocolisk. His poison and the scent of blood bring hungry crocs.
+npc	44577	A tol'vir general. He throws land mines and makes shockwaves.
+npc	44819	The lord of the south wind. He throws storm bolts and wails with winds.
+npc	46962	A Forsaken lord. He chokes foes and turns into a dark angel.
+npc	46963	A Forsaken alchemist. He mixes frost and poison potions.
+npc	46964	The Forsaken lord of Shadowfang Keep. He shoots cursed bullets and calls ghouls.
+npc	56439	The sha of doubt. He makes copies of foes' doubts that fight them.
+npc	56448	A water speaker, corrupted by the sha. She calls water and shields herself in a bubble.
+npc	56843	A lorewalker who opens a story with the sha. Its heroes fight foes.
+npc	1201144	A green dragon who serves Solnius in the corrupted sanctum.
+npc	1201145	The Awakener, a green dragon with his own plans for the Emerald Dream. He calls his servants and changes forms.
+npc	1201713	The master smith of Karazhan's forge.
+npc	1201615	The queen of the spiders in Karazhan's cellars.
+npc	1201618	A strange creature of Karazhan's halls.
+npc	1201617	The lord of the worgen in Karazhan's halls.
+npc	1201619	The castellan of Karazhan, who still runs the house. His guests fight beside him.
+npc	1204876	A cracked stone creature of Timbermaw Hold.
+npc	1204877	A huge furbolg who has gone wild. His bear Kodiak fights beside him.
+npc	1204881	The chieftain of the Timbermaw who has fallen to the rot.
+npc	1204879	A druid who brought the rot to Timbermaw Hold.
+npc	1203667	A creature of rot. It grows venomous vines and spreads spores of corruption.
+npc	1204886	A giant creature that feeds on the rot deep in Timbermaw Hold.
+npc	1202327	The keeper of Karazhan's gardens. He calls ravens, boils the blood of foes and shifts between the moons.
+npc	1202334	A dragon who feeds on the tower's ley lines.
+npc	1202339	A creature of arcane chaos in the tower.
+npc	1202346	An echo of Medivh, left in the tower when he died.
+npc	1200648	The king of the chess game. Use your pieces to bring him down.
+npc	1200662	A draenei hunter who walks between worlds.
+npc	1200672	A highlord of the Burning Legion who tries to break through Karazhan's walls.
+npc	1200642	An earth creature torn apart by fel magic.
+npc	52498	The red widow, a giant fire spider. Her brood climbs down from the web.
+npc	52558	A giant fire elemental. He drinks magma and stomps the ground.
+npc	53494	The gatekeeper of the Firelands. He uses blades of fire and shards of torment.
+npc	59915	A stone guardian of jasper. It chains foes and petrifies them.
+npc	60009	The keeper of champion spirits. He uses the weapons of past champions.
+npc	60043	A stone guardian of jade. It throws jade shards.
+npc	60047	A stone guardian of amethyst. It makes pools of poison.
+npc	60051	A stone guardian of cobalt. It lays cobalt mines.
+npc	60089	The stone guards: four guardians of jasper, jade, amethyst and cobalt. They petrify foes.
+npc	60143	A troll spiritbinder. He sends foes into the spirit world and uses voodoo dolls.
+npc	60410	A creature of the titans. He draws power and breathes celestial breath.
+npc	60701	The sorcerer king of the mogu. He throws shadow magic.
+npc	60708	The mad king of the mogu. He goes mad and falls into a rage.
+npc	60709	The warlord king of the mogu. He annihilates foes and shields himself.
+npc	60710	The bandit king of the mogu. He pillages and steals.
+npc	60984	The spirit kings: four mogu kings who come one after the other.
+npc	71858	The orc shaman of the Kor'kron. He calls totems and frost bolts.
+npc	71859	The orc shaman of the Kor'kron. He calls totems and iron prisons.
+npc	71742	A strong foe met on the way through the Siege of Orgrimmar.
+npc	71749	A strong foe met on the way through the Siege of Orgrimmar.
+npc	71763	A strong foe met on the way through the Siege of Orgrimmar.
+npc	71454	A giant orc of the Kor'kron. He eradicates foes and smashes the ground.
+npc	71466	A huge siege machine. It fires mortars and vents flames.
+npc	71475	One of the fallen protectors. They fight as a group.
+npc	71479	One of the fallen protectors. They fight as a group.
+npc	71480	One of the fallen protectors. They fight as a group.
+npc	71504	A goblin siegecrafter. He builds machines and launches sawblades.
+npc	71515	The Kor'kron general. He changes stances and calls the banner.
+npc	71529	A strong foe met on the way through the Siege of Orgrimmar.
+npc	71543	The tears of the vale, corrupted by the sha. He sprays corrosive blasts.
+npc	71734	The sha of pride. He imprisons foes and marks them with arrogance.
+npc	71865	The warchief of the Horde, empowered by the heart of Y'Shaarj. He desecrates the ground.
+npc	72249	The last brood of Galakrond. His flames hurt everyone in front of him.
+npc	45870	The lord of the west wind. He calls winds that heal or hurt.
+npc	45871	The lord of the north wind. He freezes foes with sleet storms.
+npc	45872	The lord of the east wind. He blows foes away with tornadoes.
+npc	46753	The lord of the air. He calls lightning and squall lines.
+encounter	600	The Prophet Tharon'ja	The troll prophet of Drak'Tharon, who has turned himself undead. He turns foes into skeletons for a while.
+encounter	599	Tribunal of Ages	Brann Bronzebeard opens the titans' records. Keep the creatures off him while he works the machine.
+encounter	668	Escaped from Arthas	Run from the Lich King through the halls while Jaina or Sylvanas breaks the ice walls in front of you.
+encounter	595	Mal'ganis	The dreadlord who corrupted Stratholme. Arthas fights him at the end of the culling.
+encounter	650	Grand Champions	Champions of the other faction meet you in the arena, first on mounts, then on foot.
+encounter	650	Argent Champion	A champion of the Argent Crusade, Paletress or Eadric, tests you in the arena.
+encounter	650	The Black Knight	A death knight of the Scourge who comes back twice, each time in a darker form.
+encounter	631	Icecrown Gunship Battle	Fight the other faction's gunship in the air over Icecrown. Board their ship and kill their leader.
+encounter	631	Valithria Dreamwalker	A green dragon held by the Scourge. Heal her back to full health while her guards attack.
+encounter	533	The Four Horsemen	Four death knights of the Lich King. They fight at the four corners of the room, and their marks stack on anyone near them.
+encounter	649	Faction Champions	Champions of the other faction, one of each class, fight you as a group.
+encounter	603	The Iron Council	Three iron giants who give their power to the others when one falls.
+encounter	603	Hodir	The titan keeper of frost. He freezes foes, and his helpers keep them warm.
+encounter	603	Thorim	The titan keeper of storms. Fight through his gauntlet, then he jumps into the arena.
+encounter	603	Freya	The titan keeper of life. She grows plants that heal her and summons waves of creatures.
+encounter	603	Algalon the Observer	A titan watcher who judges whether Azeroth should be remade. He calls stars and black holes.

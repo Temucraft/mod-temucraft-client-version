@@ -19,13 +19,17 @@ DBCs, so everything is read offline from the server's DBC files and world databa
   - items: name, quality, slot, class / subclass and item level, so the list reads before the client has the item
     (tooltips need it in the client's cache: the window asks the server, addon message TAG);
   - zones for Suggested Content: LFGDungeons.dbc rows of type 4 (name, level range, faction);
-  - texts: client/adventureguide/descriptions.tsv (hand written: instance overviews, boss descriptions, zone fixes).
+  - texts: client/adventureguide/descriptions.tsv (hand written: instance overviews, boss descriptions, zone fixes,
+    and the boss lists of maps whose bosses aren't rank 3 or scripted, like the Lost Lands dungeons).
 
     python3 build_adventure_guide.py [--dbc folder] [--world folder] [--extra file.sql ...] [--scripts folder ...]
 
 --world is a folder of the world database's SQL dumps (the core's data/sql/base/db_world, or a mysqldump of the live
 world database, one file per table: see the README). --extra adds module SQL on top (INSERTs with or without a
-column list, ScriptName UPDATEs); by default mod-temucraft-world's and mod-temucraft-instances' SQL.
+column list, ScriptName UPDATEs, and the "tmp_shrink" blocks of mod-temucraft-lostlands: rows put in a temporary
+table, moved with UPDATE ... SET col=col+@VAR, col=value, then copied with INSERT ... SELECT); by default the SQL of
+mod-temucraft-world, mod-temucraft-instances and mod-temucraft-lostlands (its 15 dungeons and raids, maps 800-822,
+with their map_dbc, mapdifficulty_dbc and spell_dbc rows).
 """
 import argparse, glob, os, re, struct, sys
 
@@ -37,7 +41,8 @@ DBC = os.path.join(SERVER, "_dev", "server-dbc", "dbc")
 WORLD = os.path.join(SERVER, "1) Source", "data", "sql", "base", "db_world")
 MODULES = os.path.join(SERVER, "1) Source", "modules")
 EXTRA = [os.path.join(MODULES, "mod-temucraft-world", "data", "sql", "db-world", "base", "*.sql"),
-         os.path.join(MODULES, "mod-temucraft-instances", "data", "sql", "db-world", "base", "*.sql")]
+         os.path.join(MODULES, "mod-temucraft-instances", "data", "sql", "db-world", "base", "*.sql"),
+         os.path.join(MODULES, "mod-temucraft-lostlands", "data", "sql", "db-world", "base", "lostlands_*.sql")]
 SCRIPTS = [os.path.join(SERVER, "1) Source", "src", "server", "scripts", d) for d in ("EasternKingdoms", "Kalimdor", "Outland", "Northrend")] \
     + [os.path.join(MODULES, "mod-temucraft-instances", "src")]
 
@@ -133,13 +138,43 @@ class Tables:
                 if not cols:
                     continue
                 self._values(text, m.end(), t, cols, vars_)
+        self._shrink(text, vars_)
         for m in re.finditer(r"UPDATE\s+`?creature_template`?\s+SET\s+`?ScriptName`?\s*=\s*'([^']*)'\s+WHERE\s+`?entry`?\s*(?:=\s*(\d+)|IN\s*\(([^)]*)\))", text, re.I):
             for e in ([m.group(2)] if m.group(2) else re.findall(r"\d+", m.group(3))):
                 self.scriptnames[int(e)] = m.group(1)
 
-    def _values(self, text, pos, table, cols, vars_):
-        keep = [(i, c) for i, c in enumerate(cols) if c in self.wanted[table]]
-        out = self.rows[table]
+    SHRINK = re.compile(r"CREATE\s+TEMPORARY\s+TABLE\s+`?tmp_shrink`?\s+LIKE\s+`?(\w+)`?\s*;(.*?)DROP\s+TEMPORARY\s+TABLE\s+`?tmp_shrink`?\s*;", re.S | re.I)
+    SET_ADD = re.compile(r"`?(\w+)`?\s*=\s*`?(\w+)`?\s*\+\s*@(\w+)")
+    SET_VAL = re.compile(r"`?(\w+)`?\s*=\s*('(?:[^'\\]|\\.|'')*'|-?[\d.]+)")
+
+    def _shrink(self, text, vars_):
+        """mod-temucraft-lostlands: rows go through a temporary table, are moved by an UPDATE, then copied over."""
+        for blk in self.SHRINK.finditer(text):
+            table, body = blk.group(1), blk.group(2)
+            if table not in self.wanted or not re.search(r"INSERT\s+INTO\s+`?%s`?\s+SELECT" % table, body, re.I):
+                continue
+            rows = []
+            for m in re.finditer(r"INSERT\s+INTO\s+`?tmp_shrink`?\s*\(([^)]*)\)\s*VALUES", body, re.I):
+                cols = [c.strip(" `\n\r\t") for c in m.group(1).split(",")]
+                self._values(body, m.end(), table, cols, vars_, rows, keep_all=True)
+            adds, vals = [], []
+            for u in re.finditer(r"UPDATE\s+`?tmp_shrink`?\s+SET\s+(.*?);\s*$", body, re.I | re.M | re.S):
+                sets = u.group(1)
+                for m in self.SET_ADD.finditer(sets):
+                    if m.group(1) == m.group(2): adds.append((m.group(1), vars_.get(m.group(3).upper(), 0)))
+                for m in self.SET_VAL.finditer(sets):
+                    v = m.group(2)
+                    vals.append((m.group(1), v[1:-1].replace("''", "'") if v.startswith("'") else v))
+            want = self.wanted[table]
+            for r in rows:
+                for c, v in vals: r[c] = v
+                for c, n in adds:
+                    if c in r: r[c] = str(num(r[c]) + n)
+                self.rows[table].append({c: r.get(c, "") for c in want})
+
+    def _values(self, text, pos, table, cols, vars_, out=None, keep_all=False):
+        keep = [(i, c) for i, c in enumerate(cols) if keep_all or c in self.wanted[table]]
+        if out is None: out = self.rows[table]
         cur, depth = None, 0
         for m in TOKEN.finditer(text, pos):
             q, op, cl, comma, semi, bare = m.groups()
@@ -149,7 +184,9 @@ class Tables:
             elif cl:
                 depth -= 1
                 if depth == 0 and cur is not None:
-                    out.append({c: cur[i] if i < len(cur) else "" for i, c in keep})
+                    row = dict.fromkeys(() if keep_all else self.wanted[table], "")
+                    row.update({c: cur[i] if i < len(cur) else "" for i, c in keep})
+                    out.append(row)
                     cur = None
             elif semi and depth == 0:
                 return
@@ -176,7 +213,7 @@ def lua(s):
 
 # --- texts ----------------------------------------------------------------------------------------------------------
 def read_texts(path):
-    out = {"map": {}, "npc": {}, "zone": {}, "name": {}, "level": {}}
+    out = {"map": {}, "npc": {}, "zone": {}, "name": {}, "level": {}, "boss": {}, "encounter": {}}
     if not os.path.exists(path):
         return out
     for line in open(path, encoding="utf-8"):
@@ -184,7 +221,9 @@ def read_texts(path):
         if not line or line.startswith("#"):
             continue
         parts = line.split("\t")
-        if len(parts) >= 3 and parts[0] in out:
+        if len(parts) >= 4 and parts[0] == "encounter":
+            out["encounter"][(int(parts[1]), parts[2])] = parts[3]
+        elif len(parts) >= 3 and parts[0] in out:
             out[parts[0]][int(parts[1])] = parts[2]
     return out
 
@@ -277,6 +316,8 @@ def main():
         "areatrigger_teleport": {"ID", "target_map"},
         "creature": {"id", "id1", "map", "spawnMask"},
         "map_dbc": {"ID", "InstanceType", "MapName_Lang_enUS", "ExpansionID", "MaxPlayers"},
+        "mapdifficulty_dbc": {"MapID", "Difficulty", "MaxPlayers", "Difficultystring"},
+        "spell_dbc": {"ID", "Name_Lang_enUS", "Description_Lang_enUS", "Attributes"},
     }
     T = Tables(want)
     for t in want:
@@ -307,6 +348,13 @@ def main():
         mi = mapinfo.setdefault(mid, {"dir": "", "corpse": (-1, 0, 0)})
         mi.update({"type": num(r.get("InstanceType")), "name": r.get("MapName_Lang_enUS") or mi.get("name", ""),
                    "exp": num(r.get("ExpansionID")), "players": num(r.get("MaxPlayers"))})
+    # module rows only (the base dump's spell_dbc holds server-side spells the client can't show)
+    for r in T.rows["mapdifficulty_dbc"][T.base_counts.get("mapdifficulty_dbc", 0):]:   # module maps (Lost Lands)
+        mapdiff.setdefault(num(r["MapID"]), {})[num(r["Difficulty"])] = (num(r["MaxPlayers"]), 1 if "HEROIC" in r["Difficultystring"] else 0)
+    for r in T.rows["spell_dbc"][T.base_counts.get("spell_dbc", 0):]:   # module spells (Lost Lands 1200000+, in the client patch too)
+        sid = num(r["ID"])
+        if sid not in spellinfo and r["Name_Lang_enUS"]:
+            spellinfo[sid] = (r["Name_Lang_enUS"], r["Description_Lang_enUS"], num(r["Attributes"]))
     loot, refs = {}, {}
     for r in T.rows["creature_loot_template"]:
         loot.setdefault(num(r["Entry"]), []).append((num(r["Item"]), num(r["Reference"])))
@@ -386,9 +434,9 @@ def main():
         out.sort(key=lambda s: 0 if spellinfo[s][1] else 1)
         return out[:MAX_SPELLS]
 
-    def boss_desc(npc):
-        if npc in texts["npc"]: return texts["npc"][npc]
-        return ""
+    def boss_desc(npc, mid=0, name=""):
+        if npc and npc in texts["npc"]: return texts["npc"][npc]
+        return texts["encounter"].get((mid, name), "")
 
     # instances from LFGDungeons (levels, icons) and Map.dbc
     insts = {}
@@ -439,6 +487,12 @@ def main():
             list_ = [c for c in list_ if c not in known and c in mods and ct[c].get("ScriptName", "").startswith("boss_")]
             if not list_: continue
         custom[mid] = sorted(list_, key=lambda c: (num(ct[c].get("minlevel")), c))
+    # hand picked boss lists (descriptions.tsv "boss" lines, in fight order): maps whose bosses aren't rank 3 or scripted
+    for mid, ids in texts["boss"].items():
+        mi = mapinfo.get(mid)
+        if not mi or mi.get("type") not in (1, 2): continue
+        lst = [int(x) for x in re.findall(r"\d+", ids) if int(x) in ct]
+        if lst: custom[mid] = lst
 
     out_inst = []
     used_items = set()
@@ -519,7 +573,7 @@ def main():
             l = boss_loot(npc, sorted(diffs_all)) if npc else {}
             for lst in l.values(): used_items.update(lst)
             t = ct.get(npc, {})
-            bosses.append({"name": b["name"], "npc": npc, "desc": boss_desc(npc), "spells": boss_spells(npc) if npc else [],
+            bosses.append({"name": b["name"], "npc": npc, "desc": boss_desc(npc, mid, b["name"]), "spells": boss_spells(npc) if npc else [],
                            "loot": l, "level": num(t.get("maxlevel")), "subname": t.get("subname", "")})
         tier = min(mi.get("exp", 0), 2) + 1
         out_inst.append(make(mid, mi["name"], bosses, kind, tier, insts[mid]["lfg"], sorted(diffs_all), texts["map"].get(mid, "")))
